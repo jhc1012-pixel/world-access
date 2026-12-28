@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>월드 에이커 : 사계절 세계 정복</title>
+<style>
+/*
+  시각적 세계관 설계 (own-look.md):
+  세 가지 후보 — (1) 양피지 위의 잉크 해도, (2) 픽셀 전략 보드 위 사계절 세계지도, (3) 네온 홀로그램 상황실.
+  선택: (2) 「9만 에이커」 감성의 사계절 세계 전략 타일 보드.
+  이유: 사용자가 보낸 Spring / Winter 영지 쟁탈 화면의 아기자기하면서도 치열한 영토 경계선·병력 숫자·진군 병사 무리의 느낌을 전세계 배경으로 그대로 살리기 위함.
+  바탕: 계절에 따라 바뀌는 맑은 바다색(봄 옥색, 여름 청록, 가을 짙은 남청, 겨울 빙하 청색) 위에 타일·폴리곤 대륙과 진한 세력 경계선, 성 아이콘, 숫자, 진군 병사 도트들이 전면(100vw × 100vh)으로 놓인다.
+  폰트: 제목/숫자 = Galmuri11(픽셀 전략 감성), 본문 = Pretendard.
+*/
+:root {
+  --bg: #3b8fb8;
+  --panel: rgba(16, 26, 38, 0.86);
+  --panel-line: rgba(255, 255, 255, 0.16);
+  --text: #f5f7fa;
+  --muted: rgba(226, 236, 246, 0.78);
+  --accent: #38bdf8;
+  --gold: #fbbf24;
+  --danger: #f87171;
+  --ok: #4ade80;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  touch-action: none;
+}
+#game-wrap {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  width: 100vw; height: 100vh; height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+canvas#world {
+  display: block;
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  cursor: grab;
+}
+canvas#world:active { cursor: grabbing; }
+
+/* 상단 HUD */
+.hud-top {
+  position: absolute;
+  top: calc(var(--safe-t) + 8px);
+  left: 8px; right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 10;
+}
+.hud-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--panel);
+  border: 1.5px solid var(--panel-line);
+  border-radius: 12px;
+  padding: 6px 10px;
+  backdrop-filter: blur(8px);
+  font-size: 12px;
+  line-height: 1.1;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+}
+.pixel-num {
+  font-family: "Galmuri11", "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+.season-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  flex-shrink: 0;
+}
+.hud-stats {
+  display: flex; gap: 10px; align-items: center;
+}
+.stat-item {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-weight: 700; font-size: 12px;
+}
+.stat-gold { color: var(--gold); }
+.stat-land { color: #7dd3fc; }
+.stat-troop { color: #fca5a5; }
+.hud-actions {
+  display: flex; gap: 4px; align-items: center;
+}
+.btn-mini {
+  pointer-events: auto;
+  min-width: 36px; height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid var(--panel-line);
+  background: var(--panel);
+  color: var(--text);
+  font-family: "Galmuri11", "Pretendard", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.btn-mini:active { transform: scale(0.94); }
+.btn-mini.active {
+  background: #0284c7;
+  border-color: #7dd3fc;
+  color: #fff;
+}
+
+/* 세력 점유율 바 */
+.power-bar-wrap {
+  position: absolute;
+  top: calc(var(--safe-t) + 52px);
+  left: 8px; right: 8px;
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  display: flex;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,255,255,0.22);
+  pointer-events: none;
+  z-index: 9;
+}
+.power-seg { height: 100%; transition: width 0.28s linear; }
+
+/* 계절 배너 토스트 */
+.toast {
+  position: absolute;
+  top: calc(var(--safe-t) + 68px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(255,255,255,0.25);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 15;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 우측 하단 지도 컨트롤 */
+.map-ctrl {
+  position: absolute;
+  right: 8px;
+  bottom: calc(var(--safe-b) + 122px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 10;
+}
+.btn-map {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  border: 1.5px solid var(--panel-line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.btn-map:active { transform: scale(0.92); }
+
+/* 하단 조작 패널 */
+.hud-bottom {
+  position: absolute;
+  left: 8px; right: 8px;
+  bottom: calc(var(--safe-b) + 8px);
+  background: var(--panel);
+  border: 1.5px solid var(--panel-line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+  z-index: 11;
+  max-width: 680px;
+  margin: 0 auto;
+}
+.sel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.sel-title {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 14px; font-weight: 800;
+  min-width: 0;
+}
+.faction-chip {
+  width: 12px; height: 12px; border-radius: 3px;
+  border: 1.5px solid #fff;
+  flex-shrink: 0;
+}
+.sel-sub {
+  font-size: 11px; color: var(--muted);
+  white-space: nowrap;
+}
+.ratio-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.btn-ratio {
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1.5px solid var(--panel-line);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  font-family: "Galmuri11", "Pretendard", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-ratio.active {
+  background: #0ea5e9;
+  border-color: #bae6fd;
+  color: #fff;
+}
+.upg-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 7px;
+}
+.btn-upg {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--panel-line);
+  background: rgba(255,255,255,0.08);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+.btn-upg:active { transform: scale(0.95); }
+.btn-upg:disabled { opacity: 0.4; cursor: default; }
+.btn-upg .cost {
+  color: var(--gold);
+  font-family: "Galmuri11", monospace;
+  font-size: 10px;
+}
+.hint-text {
+  font-size: 12px; color: var(--muted);
+  text-align: center;
+  padding: 6px 2px 4px;
+}
+
+/* 시작 / 종료 오버레이 */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 22, 34, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 30;
+}
+.overlay.hidden { display: none; }
+.modal {
+  width: 100%;
+  max-width: 440px;
+  background: #132232;
+  border: 2px solid rgba(125, 211, 252, 0.38);
+  border-radius: 20px;
+  padding: 20px 18px calc(18px + var(--safe-b) * 0.25);
+  box-shadow: 0 20px 48px rgba(0,0,0,0.45);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.modal h1 {
+  margin: 0 0 6px;
+  font-family: "Galmuri11", "Pretendard", sans-serif;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+}
+.modal p.desc {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+.start-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pick-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.06);
+  color: #fff;
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-btn .pn { font-size: 13px; font-weight: 800; display: block; }
+.pick-btn .ps { font-size: 11px; color: #94a3b8; }
+.pick-btn.active {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: #38bdf8;
+}
+.btn-primary {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  font-family: "Galmuri11", "Pretendard", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(14,165,233,0.38);
+}
+.btn-primary:active { transform: scale(0.97); }
+.btn-secondary {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255,255,255,0.2);
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.season-preview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.sp-box {
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.record-line {
+  font-size: 12px;
+  color: #93c5fd;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.res-box {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.res-box b {
+  display: block;
+  font-family: "Galmuri11", monospace;
+  font-size: 16px;
+  color: #fff;
+}
+.res-box span { font-size: 11px; color: #94a3b8; }
+
+@media (min-width: 760px) {
+  .hud-bottom { left: 50%; right: auto; transform: translateX(-50%); width: 640px; }
+  .map-ctrl { right: 16px; bottom: 136px; }
+}
+
+/* ---- 웹 배포 전용 보상형 광고 UI ---- */
+.ad-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid rgba(251,191,36,0.55);
+  background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(217,119,6,0.34));
+  color: #fef3c7; font-size: 11px; font-weight: 800;
+  padding: 5px 9px; border-radius: 999px; cursor: pointer;
+  white-space: nowrap;
+}
+.ad-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ad-btn-wide {
+  width: 100%; margin-top: 8px; padding: 11px 14px; font-size: 13px; border-radius: 12px;
+  background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827; border: none; font-weight: 800;
+  cursor: pointer;
+}
+.ad-btn-wide:disabled { opacity: 0.5; cursor: not-allowed; }
+.ad-overlay {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(9, 14, 22, 0.88); backdrop-filter: blur(8px);
+}
+.ad-overlay.hidden { display: none; }
+.ad-card {
+  width: min(90vw, 340px); padding: 20px; border-radius: 18px;
+  background: #142030; border: 1px solid rgba(255,255,255,0.18);
+  text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+}
+.ad-badge {
+  display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+  color: #fbbf24; background: rgba(251,191,36,0.14); padding: 3px 8px; border-radius: 999px;
+}
+.ad-title { font-size: 16px; font-weight: 800; margin: 10px 0 6px; color: #f8fafc; }
+.ad-desc { font-size: 12px; color: rgba(226,236,246,0.82); margin: 0 0 14px; line-height: 1.5; }
+.ad-bar { width: 100%; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; margin-bottom: 12px; }
+.ad-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #fbbf24, #38bdf8); transition: width 0.2s linear; }
+.ad-timer { font-size: 12px; color: #fbbf24; font-weight: 700; margin-bottom: 10px; }
+.ad-close {
+  width: 100%; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.08); color: #f8fafc; font-weight: 700; cursor: pointer;
+}
+
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="world"></canvas>
+
+  <!-- 상단 HUD -->
+  <div class="hud-top">
+    <div class="hud-pill">
+      <span class="season-dot" id="season-dot"></span>
+      <span class="pixel-num" id="hud-date">1년 봄</span>
+      <span style="opacity:.4">|</span>
+      <div class="hud-stats">
+        <span class="stat-item stat-gold">💰 <span class="pixel-num" id="hud-gold">80</span> <button class="ad-btn" id="btn-ad-gold" title="보상형 광고로 비상 군자금 +100G">📺 +100G</button></span>
+        <span class="stat-item stat-land">🏳 <span class="pixel-num" id="hud-land">2/29</span></span>
+        <span class="stat-item stat-troop">⚔ <span class="pixel-num" id="hud-troop">40</span></span>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="btn-mini" id="btn-auto" title="자동 진군">자동</button>
+      <button class="btn-mini active" id="btn-spd" title="배속">1×</button>
+      <button class="btn-mini" id="btn-pause" title="일시정지">⏸</button>
+      <button class="btn-mini" id="btn-sound" title="효과음">🔊</button>
+      <button class="btn-mini" id="btn-menu" title="메뉴">≡</button>
+    </div>
+  </div>
+
+  <!-- 세계 영토 점유율 바 -->
+  <div class="power-bar-wrap" id="power-bar"></div>
+
+  <!-- 토스트 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 지도 확대/축소 -->
+  <div class="map-ctrl">
+    <button class="btn-map" id="btn-zin">+</button>
+    <button class="btn-map" id="btn-zout">−</button>
+    <button class="btn-map" id="btn-fit" title="전체 지도">⌖</button>
+  </div>
+
+  <!-- 하단 조작 패널 -->
+  <div class="hud-bottom" id="hud-bottom">
+    <div id="panel-empty" class="hint-text">
+      파란 내 영토를 누르고 인접한 지역을 눌러 병력을 진군시키세요! (드래그: 지도 이동)
+    </div>
+    <div id="panel-sel" style="display:none;">
+      <div class="sel-row">
+        <div class="sel-title">
+          <span class="faction-chip" id="sel-chip"></span>
+          <span id="sel-name">한국</span>
+        </div>
+        <div class="sel-sub pixel-num" id="sel-info">병력 24 · 성 Lv.1 · 농장 Lv.1</div>
+      </div>
+      <div class="ratio-row" id="ratio-row">
+        <button class="btn-ratio" data-r="0.25">25% 파병</button>
+        <button class="btn-ratio active" data-r="0.5">50% 파병</button>
+        <button class="btn-ratio" data-r="0.75">75% 파병</button>
+        <button class="btn-ratio" data-r="1">총공격</button>
+      </div>
+      <button class="ad-btn-wide" id="btn-ad-troop" style="display:none;margin:0 0 8px 0;padding:8px 10px;font-size:12px;">📺 광고 보고 선택 영토 +15명 보충</button>
+    <div class="upg-row" id="upg-row">
+        <button class="btn-upg" id="upg-fort">
+          <span>🏰 성벽 <b id="lv-fort">Lv.1</b></span>
+          <span class="cost" id="cost-fort">30G</span>
+        </button>
+        <button class="btn-upg" id="upg-farm">
+          <span>🌾 농장 <b id="lv-farm">Lv.1</b></span>
+          <span class="cost" id="cost-farm">35G</span>
+        </button>
+        <button class="btn-upg" id="upg-barracks">
+          <span>⚔ 병영 <b id="lv-bar">Lv.1</b></span>
+          <span class="cost" id="cost-bar">40G</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 시작 화면 -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal">
+      <h1>월드 에이커</h1>
+      <p class="desc">사계절이 흐르는 전세계 29개 영토에서 펼쳐지는 실시간 영지 쟁탈전! 병력을 모아 진군시키고, 도로 위에서 충돌하며, 6개 대륙을 모두 정복하세요.</p>
+      <div class="season-preview">
+        <div class="sp-box" style="background:#86c26f;">봄 · 성장+</div>
+        <div class="sp-box" style="background:#5db068;">여름 · 교역+</div>
+        <div class="sp-box" style="background:#d99a4e;">가을 · 수확+</div>
+        <div class="sp-box" style="background:#bfe3f4;">겨울 · 방어+</div>
+      </div>
+      <div class="record-line" id="record-line">최고 기록: 아직 없음</div>
+      <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:7px;">출발 거점 선택</div>
+      <div class="start-grid" id="start-grid">
+        <button class="pick-btn active" data-start="korea"><span class="pn">🇰🇷 동아시아 (한국)</span><span class="ps">균형형 · 해협 방어</span></button>
+        <button class="pick-btn" data-start="west_eu"><span class="pn">🇪🇺 서유럽</span><span class="ps">고수익 · 사방 교전</span></button>
+        <button class="pick-btn" data-start="us_east"><span class="pn">🇺🇸 북미 동부</span><span class="ps">확장형 · 대서양 길목</span></button>
+        <button class="pick-btn" data-start="brazil"><span class="pn">🇧🇷 남미 (브라질)</span><span class="ps">안정형 · 남미 제패</span></button>
+        <button class="pick-btn" data-start="egypt"><span class="pn">🇪🇬 이집트</span><span class="ps">전략형 · 3대륙 교차</span></button>
+        <button class="pick-btn" data-start="australia"><span class="pn">🇦🇺 오세아니아 (호주)</span><span class="ps">후반형 · 안전한 출발</span></button>
+      </div>
+      <button class="btn-primary" id="btn-start">세계 정복 시작</button>
+      <button class="btn-secondary" id="btn-resume" style="display:none;">이전 게임 이어하기</button>
+    </div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div class="overlay hidden" id="end-overlay">
+    <div class="modal">
+      <h1 id="end-title">세계 통일 완료!</h1>
+      <p class="desc" id="end-desc">전세계 29개 영토가 당신의 깃발 아래 모였습니다.</p>
+      <div class="res-grid">
+        <div class="res-box"><b id="res-years">1년</b><span>소요 기간</span></div>
+        <div class="res-box"><b id="res-battles">0</b><span>승리 교전</span></div>
+        <div class="res-box"><b id="res-wins">1승</b><span>통산 승리</span></div>
+      </div>
+      <button class="ad-btn-wide" id="btn-ad-revive" style="display:none;margin-bottom:8px;">📺 광고 보고 부활하기 (영토 복구 +120G)</button>
+      <button class="btn-primary" id="btn-restart">새로 시작하기</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="ad-overlay hidden" id="ad-overlay">
+  <div class="ad-card">
+    <span class="ad-badge" id="ad-provider-badge">REWARDED AD · DEMO</span>
+    <div class="ad-title" id="ad-modal-title">보상형 광고 재생 중</div>
+    <p class="ad-desc" id="ad-modal-desc">실제 배포 시 AD_CONFIG에 구글 애드센스(H5 Games Ads) 또는 CrazyGames SDK ID를 넣으면 실제 광고가 노출됩니다.</p>
+    <div class="ad-bar"><div id="ad-progress"></div></div>
+    <div class="ad-timer" id="ad-timer">3초 후 보상이 지급됩니다</div>
+    <button class="ad-close" id="ad-cancel">닫기 (보상 취소)</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---- 오디오 ----
+  let audioCtx = null;
+  let soundOn = true;
+  function beep(freq, dur, type = 'triangle', vol = 0.06) {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  // ---- 계절 테마 (9만 에이커 Spring / Summer / Autumn / Winter 감성) ----
+  const SEASONS = [
+    { name: '봄', dot: '#86efac', ocean: '#4d9bc4', oceanDeep: '#3d86ad', land: '#8cc66d', landDark: '#74ad58', neut: '#b7c79a', snow: false, grow: 1.15, gold: 1.0, def: 1.0, pColor: 'rgba(255,214,230,0.85)', pType: 'petal', tip: '봄이 왔습니다 · 병력 보충 속도 +15%' },
+    { name: '여름', dot: '#22c55e', ocean: '#2b82b5', oceanDeep: '#1f6c9a', land: '#67b563', landDark: '#529b4f', neut: '#9fbd8f', snow: false, grow: 1.0, gold: 1.2, def: 1.0, pColor: 'rgba(255,255,220,0.45)', pType: 'sun', tip: '여름이 왔습니다 · 전세계 세금 수입 +20%' },
+    { name: '가을', dot: '#f59e0b', ocean: '#3b7f9e', oceanDeep: '#2e6885', land: '#cfa256', landDark: '#b3863d', neut: '#cbb78e', snow: false, grow: 1.0, gold: 1.35, def: 1.0, pColor: 'rgba(235,130,55,0.82)', pType: 'leaf', tip: '가을 수확철 · 세금 수입 +35%' },
+    { name: '겨울', dot: '#bae6fd', ocean: '#6fa9cf', oceanDeep: '#5690b8', land: '#dceff8', landDark: '#b8d7e8', neut: '#cbd5e1', snow: true, grow: 0.85, gold: 0.9, def: 1.18, pColor: 'rgba(255,255,255,0.9)', pType: 'snow', tip: '겨울이 왔습니다 · 성벽 방어력 +18%, 보충 -15%' }
+  ];
+
+  // ---- 세력 정의 ----
+  const FACTIONS = {
+    neutral: { name: '중립 도시', color: '#9ca3af', fill: 'rgba(235,235,225,0.38)', border: '#6b7280', unit: '#f3f4f6' },
+    player:  { name: '내 제국', color: '#1d4ed8', fill: 'rgba(37,99,235,0.36)', border: '#1d4ed8', unit: '#3b82f6' },
+    red:     { name: '홍염 제국', color: '#dc2626', fill: 'rgba(220,38,38,0.36)', border: '#dc2626', unit: '#ef4444' },
+    orange:  { name: '북미 연방', color: '#ea580c', fill: 'rgba(234,88,12,0.36)', border: '#ea580c', unit: '#f97316' },
+    green:   { name: '에메랄드 동맹', color: '#16a34a', fill: 'rgba(22,163,74,0.36)', border: '#16a34a', unit: '#22c55e' },
+    purple:  { name: '적도 공화국', color: '#7c3aed', fill: 'rgba(124,58,237,0.36)', border: '#7c3aed', unit: '#a855f7' },
+    gold:    { name: '남십자 연합', color: '#ca8a04', fill: 'rgba(234,179,8,0.36)', border: '#ca8a04', unit: '#eab308' }
+  };
+  const AI_KEYS = ['red', 'orange', 'green', 'purple', 'gold'];
+
+  // ---- 대륙 보너스 ----
+  const CONTINENTS = {
+    na: { name: '북아메리카', bonus: 6, color: '#f97316' },
+    sa: { name: '남아메리카', bonus: 5, color: '#eab308' },
+    eu: { name: '유럽', bonus: 7, color: '#22c55e' },
+    af: { name: '아프리카', bonus: 6, color: '#a855f7' },
+    as: { name: '아시아', bonus: 10, color: '#ef4444' },
+    oc: { name: '오세아니아', bonus: 4, color: '#06b6d4' }
+  };
+
+  // ---- 전세계 29개 지역 (월드 좌표 1200 × 640) ----
+  const WORLD_W = 1200, WORLD_H = 640;
+  const REGION_DEFS = [
+    // 북미 (5)
+    { id: 'alaska', name: '알래스카', cont: 'na', x: 108, y: 122, poly: [[52,115],[125,86],[168,100],[158,158],[108,164],[64,150]], adj: ['canada','siberia'], sea: ['siberia'] },
+    { id: 'canada', name: '캐나다', cont: 'na', x: 245, y: 132, poly: [[168,100],[285,84],[362,118],[346,178],[215,180],[158,158]], adj: ['alaska','us_west','us_east','nordic'], sea: ['nordic'] },
+    { id: 'us_west', name: '북미 서부', cont: 'na', x: 196, y: 222, poly: [[148,180],[238,180],[246,272],[178,274],[136,232]], adj: ['canada','us_east','mexico'] },
+    { id: 'us_east', name: '북미 동부', cont: 'na', x: 300, y: 226, poly: [[238,180],[346,178],[365,222],[320,276],[246,272]], adj: ['canada','us_west','mexico','west_eu','colombia'], sea: ['west_eu','colombia'] },
+    { id: 'mexico', name: '멕시코', cont: 'na', x: 222, y: 318, poly: [[178,274],[264,274],[298,332],[258,368],[194,344]], adj: ['us_west','us_east','colombia'] },
+
+    // 남미 (4)
+    { id: 'colombia', name: '콜롬비아', cont: 'sa', x: 312, y: 386, poly: [[266,356],[344,346],[372,402],[328,434],[278,414]], adj: ['mexico','brazil','peru','us_east'], sea: ['us_east'] },
+    { id: 'peru', name: '페루', cont: 'sa', x: 302, y: 468, poly: [[278,414],[332,432],[340,510],[290,512],[270,464]], adj: ['colombia','brazil','argentina'] },
+    { id: 'brazil', name: '브라질', cont: 'sa', x: 388, y: 446, poly: [[344,358],[436,386],[458,450],[410,512],[340,492],[332,432]], adj: ['colombia','peru','argentina','w_africa'], sea: ['w_africa'] },
+    { id: 'argentina', name: '아르헨티나', cont: 'sa', x: 350, y: 556, poly: [[304,512],[402,512],[386,600],[328,608],[306,560]], adj: ['peru','brazil'] },
+
+    // 유럽 (5)
+    { id: 'uk', name: '영국', cont: 'eu', x: 510, y: 156, poly: [[488,136],[526,126],[534,174],[496,184]], adj: ['west_eu','nordic'], sea: ['west_eu','nordic'] },
+    { id: 'nordic', name: '북유럽', cont: 'eu', x: 604, y: 108, poly: [[550,82],[648,74],[660,136],[586,154],[548,126]], adj: ['canada','uk','east_eu','russia'], sea: ['canada','uk'] },
+    { id: 'west_eu', name: '서유럽', cont: 'eu', x: 546, y: 214, poly: [[504,190],[584,180],[596,246],[522,256],[492,226]], adj: ['us_east','uk','med','east_eu'], sea: ['us_east','uk'] },
+    { id: 'med', name: '지중해', cont: 'eu', x: 586, y: 274, poly: [[528,256],[628,248],[642,292],[556,302]], adj: ['west_eu','east_eu','egypt','w_africa'], sea: ['egypt','w_africa'] },
+    { id: 'east_eu', name: '동유럽', cont: 'eu', x: 648, y: 204, poly: [[592,158],[688,152],[706,244],[628,250],[594,218]], adj: ['nordic','west_eu','med','russia','c_asia'] },
+
+    // 아프리카 (4)
+    { id: 'w_africa', name: '서아프리카', cont: 'af', x: 542, y: 368, poly: [[484,322],[594,322],[602,422],[506,422],[476,374]], adj: ['brazil','med','egypt','e_africa','s_africa'], sea: ['brazil','med'] },
+    { id: 'egypt', name: '이집트', cont: 'af', x: 650, y: 344, poly: [[596,310],[706,304],[714,386],[604,394]], adj: ['med','w_africa','e_africa','c_asia','india'], sea: ['med'] },
+    { id: 'e_africa', name: '동아프리카', cont: 'af', x: 682, y: 446, poly: [[614,394],[730,396],[722,506],[630,498]], adj: ['w_africa','egypt','s_africa','india'], sea: ['india'] },
+    { id: 's_africa', name: '남아프리카', cont: 'af', x: 626, y: 544, poly: [[574,492],[686,496],[668,596],[586,592]], adj: ['w_africa','e_africa'] },
+
+    // 아시아 (8)
+    { id: 'russia', name: '러시아', cont: 'as', x: 772, y: 120, poly: [[662,74],[874,66],[892,162],[706,170],[668,144]], adj: ['nordic','east_eu','c_asia','siberia','china'] },
+    { id: 'siberia', name: '시베리아', cont: 'as', x: 966, y: 118, poly: [[880,68],[1088,78],[1108,162],[900,168]], adj: ['russia','china','korea','alaska'], sea: ['alaska'] },
+    { id: 'c_asia', name: '중앙아시아', cont: 'as', x: 778, y: 224, poly: [[706,172],[846,170],[852,272],[722,282]], adj: ['east_eu','russia','egypt','india','china'] },
+    { id: 'india', name: '인도', cont: 'as', x: 822, y: 344, poly: [[746,286],[872,284],[878,396],[808,420],[756,356]], adj: ['egypt','e_africa','c_asia','china','se_asia'], sea: ['e_africa'] },
+    { id: 'china', name: '중국', cont: 'as', x: 924, y: 254, poly: [[852,172],[996,174],[1004,312],[872,306]], adj: ['russia','siberia','c_asia','india','korea','se_asia'] },
+    { id: 'korea', name: '한국', cont: 'as', x: 1030, y: 244, poly: [[1008,210],[1052,210],[1058,278],[1012,282]], adj: ['siberia','china','japan'], sea: ['japan'] },
+    { id: 'japan', name: '일본', cont: 'as', x: 1102, y: 266, poly: [[1082,212],[1124,224],[1120,308],[1078,300]], adj: ['korea','se_asia','indonesia'], sea: ['korea','se_asia','indonesia'] },
+    { id: 'se_asia', name: '동남아시아', cont: 'as', x: 954, y: 368, poly: [[884,314],[1002,318],[1012,418],[916,424]], adj: ['india','china','japan','indonesia'], sea: ['japan','indonesia'] },
+
+    // 오세아니아 (3)
+    { id: 'indonesia', name: '인도네시아', cont: 'oc', x: 1028, y: 454, poly: [[936,438],[1088,434],[1110,478],[952,482]], adj: ['se_asia','japan','australia'], sea: ['se_asia','japan','australia'] },
+    { id: 'australia', name: '호주', cont: 'oc', x: 1022, y: 540, poly: [[944,496],[1092,494],[1110,584],[960,592]], adj: ['indonesia','nz'], sea: ['indonesia','nz'] },
+    { id: 'nz', name: '뉴질랜드', cont: 'oc', x: 1144, y: 572, poly: [[1124,540],[1164,548],[1158,606],[1120,602]], adj: ['australia'], sea: ['australia'] }
+  ];
+
+  // 대륙별 배경 섬 장식 (pixel 느낌)
+  const SEA_WAVES = Array.from({ length: 46 }, () => ({
+    x: Math.random() * WORLD_W, y: Math.random() * WORLD_H,
+    w: 18 + Math.random() * 28, phase: Math.random() * Math.PI * 2
+  }));
+
+  const PARTICLES = Array.from({ length: 65 }, () => ({
+    x: Math.random() * WORLD_W, y: Math.random() * WORLD_H,
+    vx: 8 + Math.random() * 14, vy: 10 + Math.random() * 20,
+    s: 2 + Math.random() * 2.5, ph: Math.random() * Math.PI * 2
+  }));
+
+  // ---- 게임 상태 ----
+  const SAVE_BEST_KEY = 'wa_best_v1';
+  const SAVE_WINS_KEY = 'wa_wins_v1';
+  const SAVE_GAME_KEY = 'wa_save_v1';
+
+  let regions = [];
+  let regionMap = {};
+  let marches = [];
+  let sparks = [];
+  let floats = [];
+  let selectedId = null;
+  let dispatchRatio = 0.5;
+  let playerGold = 80;
+  let factionGold = {};
+  let gameTime = 0; // 초 (15초 = 1계절, 60초 = 1년)
+  let lastSeasonIdx = 0;
+  let speed = 1;
+  let paused = false;
+  let autoPlay = false;
+  let running = false;
+  let battleWins = 0;
+  let startPick = 'korea';
+  let aiTimer = 0;
+  let autoTimer = 0;
+  let tickAccum = 0;
+  let lastFrame = 0;
+
+  // 카메라 (팬 & 줌)
+  let cam = { x: WORLD_W / 2, y: WORLD_H / 2, scale: 1 };
+  let isDrag = false, dragMoved = false, dragStart = { x: 0, y: 0 }, camStart = { x: 0, y: 0 };
+
+  const canvas = document.getElementById('world');
+  const ctx = canvas.getContext('2d');
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let vw = 0, vh = 0;
+
+  function resize() {
+    vw = canvas.clientWidth || document.documentElement.clientWidth || window.innerWidth || 390;
+    vh = canvas.clientHeight || document.documentElement.clientHeight || window.innerHeight || 780;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawRoundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+  window.addEventListener('resize', () => { resize(); if (!running) fitMap(); });
+
+  function fitMap() {
+    const padX = 24, padTop = 76, padBot = 148;
+    const availW = Math.max(200, vw - padX * 2);
+    const availH = Math.max(200, vh - padTop - padBot);
+    const s = Math.min(availW / WORLD_W, availH / WORLD_H);
+    cam.scale = Math.max(0.45, Math.min(1.6, s));
+    // 중앙 약간 위쪽 배치 (하단 패널 감안)
+    cam.x = WORLD_W / 2;
+    cam.y = WORLD_H / 2 + (padBot - padTop) / (2 * cam.scale) - 10;
+  }
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - vw / 2) / cam.scale + cam.x,
+      y: (sy - vh / 2) / cam.scale + cam.y
+    };
+  }
+
+  function worldToScreen(wx, wy) {
+    return {
+      x: (wx - cam.x) * cam.scale + vw / 2,
+      y: (wy - cam.y) * cam.scale + vh / 2
+    };
+  }
+
+  function pointInPoly(px, py, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  // ---- 토스트 ----
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // ---- 기록 불러오기 ----
+  function getBest() {
+    try { return parseInt(localStorage.getItem(SAVE_BEST_KEY) || '0', 10) || 0; } catch (_) { return 0; }
+  }
+  function getWins() {
+    try { return parseInt(localStorage.getItem(SAVE_WINS_KEY) || '0', 10) || 0; } catch (_) { return 0; }
+  }
+  function updateRecordLabel() {
+    const best = getBest();
+    const wins = getWins();
+    const el = document.getElementById('record-line');
+    if (wins > 0 && best > 0) {
+      el.textContent = `통산 ${wins}승 · 최단 통일 ${formatTime(best)}`;
+    } else {
+      el.textContent = '통산 0승 · 첫 세계 정복에 도전해 보세요!';
+    }
+    try {
+      const hasSave = !!localStorage.getItem(SAVE_GAME_KEY);
+      document.getElementById('btn-resume').style.display = hasSave ? 'block' : 'none';
+    } catch (_) {}
+  }
+
+  function formatTime(sec) {
+    const y = Math.floor(sec / 60) + 1;
+    const sIdx = Math.floor((sec % 60) / 15);
+    return `${y}년 ${SEASONS[sIdx].name}`;
+  }
+
+  function saveGame() {
+    try {
+      const payload = {
+        gameTime, playerGold, factionGold, battleWins, lastSeasonIdx, startPick,
+        regions: regions.map(r => ({ id: r.id, owner: r.owner, troops: Math.round(r.troops * 10) / 10, fort: r.fort, farm: r.farm, bar: r.bar }))
+      };
+      localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_GAME_KEY);
+      if (!raw) return false;
+      const p = JSON.parse(raw);
+      initRegions();
+      gameTime = p.gameTime || 0;
+      playerGold = p.playerGold || 80;
+      factionGold = p.factionGold || {};
+      battleWins = p.battleWins || 0;
+      lastSeasonIdx = p.lastSeasonIdx || 0;
+      startPick = p.startPick || 'korea';
+      (p.regions || []).forEach(s => {
+        const r = regionMap[s.id];
+        if (r) { r.owner = s.owner; r.troops = s.troops; r.fort = s.fort; r.farm = s.farm; r.bar = s.bar; }
+      });
+      marches = []; sparks = []; floats = [];
+      selectedId = null;
+      running = true; paused = false;
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('end-overlay').classList.add('hidden');
+      fitMap();
+      updateHUD();
+      showToast('이전 전장을 불러왔습니다!');
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function initRegions() {
+    regions = REGION_DEFS.map(d => ({
+      ...d,
+      owner: 'neutral',
+      troops: 8 + Math.floor(Math.random() * 8),
+      fort: 1,
+      farm: 1,
+      bar: 1,
+      hitFlash: 0,
+      captureFlash: 0
+    }));
+    regionMap = {};
+    regions.forEach(r => regionMap[r.id] = r);
+  }
+
+  function startNewGame(pickId) {
+    initRegions();
+    marches = []; sparks = []; floats = [];
+    selectedId = null;
+    playerGold = 90;
+    factionGold = { red: 60, orange: 60, green: 60, purple: 60, gold: 60 };
+    gameTime = 0; lastSeasonIdx = 0; battleWins = 0;
+    aiTimer = 0; autoTimer = 0; tickAccum = 0;
+
+    // 플레이어 거점 설정 (2개 연결)
+    const startPairs = {
+      korea: ['korea', 'japan'],
+      west_eu: ['west_eu', 'uk'],
+      us_east: ['us_east', 'canada'],
+      brazil: ['brazil', 'argentina'],
+      egypt: ['egypt', 'med'],
+      australia: ['australia', 'indonesia']
+    };
+    const pPair = startPairs[pickId] || ['korea', 'japan'];
+    pPair.forEach(id => {
+      const r = regionMap[id];
+      if (r) { r.owner = 'player'; r.troops = 26; r.farm = 1; r.fort = 1; r.bar = 1; }
+    });
+
+    // AI 거점 5곳 배치 (플레이어와 겹치지 않도록)
+    const aiSeeds = {
+      red: ['china', 'siberia', 'india'],
+      orange: ['us_west', 'mexico', 'alaska'],
+      green: ['east_eu', 'nordic', 'russia'],
+      purple: ['w_africa', 'e_africa', 's_africa'],
+      gold: ['colombia', 'peru', 'se_asia']
+    };
+    AI_KEYS.forEach(fk => {
+      const cands = aiSeeds[fk].filter(id => regionMap[id] && regionMap[id].owner === 'neutral');
+      cands.slice(0, 2).forEach(id => {
+        const r = regionMap[id];
+        r.owner = fk; r.troops = 18;
+      });
+    });
+
+    running = true; paused = false;
+    document.getElementById('btn-pause').classList.remove('active');
+    document.getElementById('start-overlay').classList.add('hidden');
+    document.getElementById('end-overlay').classList.add('hidden');
+    fitMap();
+    // 출발 거점을 카메라에 자연스럽게
+    const sr = regionMap[pPair[0]];
+    if (sr) selectedId = sr.id;
+    updateHUD();
+    updateBottomPanel();
+    showToast(`${SEASONS[0].tip}`);
+    beep(523, 0.08); setTimeout(() => beep(659, 0.1), 80);
+  }
+
+  // ---- 파병 / 진군 ----
+  function dispatchTroops(fromId, toId, ratio) {
+    const a = regionMap[fromId];
+    const b = regionMap[toId];
+    if (!a || !b || a.id === b.id) return false;
+    if (!a.adj.includes(b.id)) return false;
+    const avail = Math.floor(a.troops);
+    if (avail < 2) return false;
+    let count = Math.floor(avail * ratio);
+    if (ratio >= 0.99) count = avail - 1;
+    count = Math.max(1, Math.min(avail - 1, count));
+    if (count <= 0) return false;
+
+    a.troops -= count;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const spd = a.sea && a.sea.includes(b.id) ? 62 : 76; // 해협 이동은 약간 느림
+    const atkPow = 1 + (a.bar - 1) * 0.14;
+    marches.push({
+      id: Math.random(),
+      owner: a.owner,
+      fromId: a.id, toId: b.id,
+      x: a.x, y: a.y,
+      sx: a.x, sy: a.y,
+      tx: b.x, ty: b.y,
+      count, atkPow,
+      t: 0, dur: Math.max(0.9, dist / spd),
+      seed: Math.random() * 10
+    });
+    if (a.owner === 'player') beep(340, 0.05, 'square', 0.03);
+    return true;
+  }
+
+  function addSpark(x, y, color, n = 6) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 18 + Math.random() * 38;
+      sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.35 + Math.random() * 0.25, color });
+    }
+  }
+
+  function addFloat(x, y, text, color) {
+    floats.push({ x, y, text, color, life: 1.0 });
+  }
+
+  // ---- 업그레이드 ----
+  function upgradeRegion(id, kind) {
+    const r = regionMap[id];
+    if (!r || r.owner !== 'player') return;
+    const base = kind === 'fort' ? 30 : kind === 'farm' ? 35 : 40;
+    const lv = r[kind];
+    if (lv >= 5) return;
+    const cost = Math.round(base * Math.pow(1.55, lv - 1));
+    if (playerGold < cost) { showToast('골드가 부족합니다!'); beep(190, 0.08, 'sawtooth', 0.04); return; }
+    playerGold -= cost;
+    r[kind] = lv + 1;
+    addFloat(r.x, r.y - 22, `${kind === 'fort' ? '성벽' : kind === 'farm' ? '농장' : '병영'} Lv.${r[kind]}`, '#fde047');
+    addSpark(r.x, r.y, '#fde047', 10);
+    beep(660, 0.08); setTimeout(() => beep(880, 0.09), 70);
+    updateBottomPanel();
+    updateHUD();
+  }
+
+  // ---- 대륙 제패 계산 ----
+  function ownedContinents(factionKey) {
+    const owned = [];
+    for (const [ck, c] of Object.entries(CONTINENTS)) {
+      const list = regions.filter(r => r.cont === ck);
+      if (list.length > 0 && list.every(r => r.owner === factionKey)) owned.push(c);
+    }
+    return owned;
+  }
+
+  // ---- AI 로직 ----
+  function runAIFor(fk) {
+    const mine = regions.filter(r => r.owner === fk && r.troops >= 14);
+    if (!mine.length) return;
+    // 골드로 랜덤 업그레이드
+    if ((factionGold[fk] || 0) >= 45) {
+      const t = mine[Math.floor(Math.random() * mine.length)];
+      const k = Math.random() < 0.4 ? 'farm' : Math.random() < 0.7 ? 'fort' : 'bar';
+      if (t[k] < 4) { factionGold[fk] -= 45; t[k]++; }
+    }
+    // 공격 또는 전선 보충
+    const from = mine.sort((a, b) => b.troops - a.troops)[0];
+    const adjs = from.adj.map(id => regionMap[id]);
+    const enemies = adjs.filter(r => r.owner !== fk);
+    if (enemies.length > 0) {
+      // 가장 약한 적/중립 우선 공격
+      enemies.sort((a, b) => (a.troops * (1 + (a.fort - 1) * 0.2)) - (b.troops * (1 + (b.fort - 1) * 0.2)));
+      const target = enemies[0];
+      const need = target.troops * (1 + (target.fort - 1) * 0.15) * 1.1;
+      if (from.troops * 0.7 >= need || from.troops > 48) {
+        dispatchTroops(from.id, target.id, from.troops > 55 ? 0.65 : 0.55);
+      }
+    } else if (from.troops > 28) {
+      // 후방 → 전선 가까운 아군에게 보충
+      const front = adjs.find(n => n.adj.some(x => regionMap[x].owner !== fk)) || adjs[Math.floor(Math.random() * adjs.length)];
+      if (front) dispatchTroops(from.id, front.id, 0.55);
+    }
+  }
+
+  function runPlayerAuto() {
+    const mine = regions.filter(r => r.owner === 'player' && r.troops >= 14);
+    if (!mine.length) return;
+    // 간단한 자동 업그레이드
+    if (playerGold >= 50) {
+      const u = mine.find(r => r.farm < 3);
+      if (u) upgradeRegion(u.id, 'farm');
+    }
+    const from = mine.sort((a, b) => b.troops - a.troops)[0];
+    const adjs = from.adj.map(id => regionMap[id]);
+    const enemies = adjs.filter(r => r.owner !== 'player');
+    if (enemies.length > 0) {
+      enemies.sort((a, b) => a.troops - b.troops);
+      const t = enemies[0];
+      if (from.troops * 0.7 >= t.troops || from.troops > 45) {
+        dispatchTroops(from.id, t.id, 0.6);
+      }
+    } else if (from.troops > 26) {
+      const front = adjs.find(n => n.adj.some(x => regionMap[x].owner !== 'player')) || adjs[0];
+      if (front) dispatchTroops(from.id, front.id, 0.55);
+    }
+  }
+
+  // ---- 메인 업데이트 ----
+  function step(dt) {
+    if (!running || paused) return;
+    const sdt = dt * speed;
+    gameTime += sdt;
+
+    const sIdx = Math.floor((gameTime % 60) / 15);
+    const season = SEASONS[sIdx];
+    if (sIdx !== lastSeasonIdx) {
+      lastSeasonIdx = sIdx;
+      showToast(season.tip);
+      saveGame();
+    }
+
+    // 파티클 (꽃잎/낙엽/눈)
+    PARTICLES.forEach(p => {
+      p.x += (p.vx + Math.sin(gameTime + p.ph) * 8) * dt;
+      p.y += p.vy * dt;
+      if (p.x > WORLD_W) p.x -= WORLD_W;
+      if (p.y > WORLD_H) p.y -= WORLD_H;
+    });
+
+    // 1초마다 병력/골드 생산
+    tickAccum += sdt;
+    if (tickAccum >= 1.0) {
+      tickAccum -= 1.0;
+      const pConts = ownedContinents('player');
+      const pBonus = pConts.reduce((s, c) => s + c.bonus, 0);
+      let pRegions = 0;
+      regions.forEach(r => {
+        if (r.owner === 'neutral') {
+          if (r.troops < 18) r.troops = Math.min(18, r.troops + 0.12);
+          return;
+        }
+        const cap = 55 + (r.fort - 1) * 30 + (r.farm - 1) * 18;
+        const rate = (0.72 + (r.farm - 1) * 0.42) * season.grow;
+        if (r.troops < cap) r.troops = Math.min(cap, r.troops + rate);
+        if (r.owner === 'player') pRegions++;
+        else factionGold[r.owner] = (factionGold[r.owner] || 0) + (1.2 + (r.farm - 1) * 0.5) * season.gold;
+      });
+      playerGold += Math.round((pRegions * 1.4 + pBonus * 0.85) * season.gold);
+      updateHUD();
+      if (selectedId) updateBottomPanel();
+    }
+
+    // AI & 자동진군
+    aiTimer += sdt;
+    if (aiTimer >= 2.2) {
+      aiTimer = 0;
+      AI_KEYS.forEach(fk => { if (Math.random() < 0.72) runAIFor(fk); });
+    }
+    if (autoPlay) {
+      autoTimer += sdt;
+      if (autoTimer >= 1.6) { autoTimer = 0; runPlayerAuto(); }
+    }
+
+    // 플래시 감소
+    regions.forEach(r => {
+      if (r.hitFlash > 0) r.hitFlash = Math.max(0, r.hitFlash - dt * 3);
+      if (r.captureFlash > 0) r.captureFlash = Math.max(0, r.captureFlash - dt * 2.2);
+    });
+
+    // 진군 이동 및 도로 위 충돌!
+    for (let i = marches.length - 1; i >= 0; i--) {
+      const m = marches[i];
+      m.t += sdt / m.dur;
+      const p = Math.min(1, m.t);
+      m.x = m.sx + (m.tx - m.sx) * p;
+      m.y = m.sy + (m.ty - m.sy) * p;
+    }
+
+    // 서로 반대/다른 세력 진군 부대 도로 위 충돌
+    for (let i = 0; i < marches.length; i++) {
+      const a = marches[i];
+      if (!a || a.count <= 0) continue;
+      for (let j = i + 1; j < marches.length; j++) {
+        const b = marches[j];
+        if (!b || b.count <= 0 || a.owner === b.owner) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 18) {
+          const ap = a.count * a.atkPow;
+          const bp = b.count * b.atkPow;
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          addSpark(mx, my, '#fff', 7);
+          if (ap > bp) {
+            a.count = Math.max(1, Math.round((ap - bp) / a.atkPow));
+            b.count = 0;
+            if (a.owner === 'player') battleWins++;
+          } else if (bp > ap) {
+            b.count = Math.max(1, Math.round((bp - ap) / b.atkPow));
+            a.count = 0;
+            if (b.owner === 'player') battleWins++;
+          } else {
+            a.count = 0; b.count = 0;
+          }
+        }
+      }
+    }
+
+    // 도착 처리
+    for (let i = marches.length - 1; i >= 0; i--) {
+      const m = marches[i];
+      if (m.count <= 0) { marches.splice(i, 1); continue; }
+      if (m.t >= 1) {
+        const target = regionMap[m.toId];
+        if (target) {
+          if (target.owner === m.owner) {
+            target.troops += m.count;
+            addSpark(target.x, target.y, FACTIONS[m.owner].unit, 4);
+          } else {
+            const defMult = (1 + (target.fort - 1) * 0.18) * season.def;
+            const atkVal = m.count * m.atkPow;
+            const defVal = target.troops * defMult;
+            target.hitFlash = 1;
+            addSpark(target.x, target.y, FACTIONS[m.owner].unit, 10);
+            if (atkVal > defVal) {
+              const prev = target.owner;
+              target.owner = m.owner;
+              target.troops = Math.max(1, Math.round((atkVal - defVal) / m.atkPow));
+              target.captureFlash = 1;
+              if (m.owner === 'player') {
+                battleWins++;
+                playerGold += prev === 'neutral' ? 12 : 24;
+                addFloat(target.x, target.y - 24, `+${prev === 'neutral' ? 12 : 24}G 점령!`, '#fde047');
+                beep(587, 0.08); setTimeout(() => beep(784, 0.12), 70);
+                // 대륙 완성 체크
+                const cont = CONTINENTS[target.cont];
+                if (regions.filter(x => x.cont === target.cont).every(x => x.owner === 'player')) {
+                  showToast(`👑 ${cont.name} 제패! 보너스 +${cont.bonus}G/초`);
+                }
+              }
+              updateHUD();
+              checkGameEnd();
+            } else {
+              target.troops = Math.max(0, (defVal - atkVal) / defMult);
+              if (target.owner === 'player') battleWins++;
+            }
+          }
+        }
+        marches.splice(i, 1);
+      }
+    }
+
+    // 스파크 & 플로팅 텍스트
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+      sp.life -= dt * 1.4;
+      if (sp.life <= 0) sparks.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.y -= 24 * dt; f.life -= dt * 0.9;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+  }
+
+  function checkGameEnd() {
+    if (!running) return;
+    const pCount = regions.filter(r => r.owner === 'player').length;
+    if (pCount === regions.length) {
+      running = false;
+      const wins = getWins() + 1;
+      const prevBest = getBest();
+      try {
+        localStorage.setItem(SAVE_WINS_KEY, String(wins));
+        if (prevBest === 0 || gameTime < prevBest) localStorage.setItem(SAVE_BEST_KEY, String(Math.round(gameTime)));
+        localStorage.removeItem(SAVE_GAME_KEY);
+      } catch (_) {}
+      document.getElementById('end-title').textContent = '👑 세계 통일 완료!';
+      document.getElementById('end-desc').textContent = '전세계 29개 영토가 당신의 깃발 아래 하나로 모였습니다!';
+      document.getElementById('res-years').textContent = formatTime(gameTime);
+      document.getElementById('res-battles').textContent = `${battleWins}회`;
+      document.getElementById('res-wins').textContent = `${wins}승`;
+      document.getElementById('end-overlay').classList.remove('hidden');
+      updateRecordLabel();
+    } else if (pCount === 0 && !marches.some(m => m.owner === 'player')) {
+      running = false;
+      try { localStorage.removeItem(SAVE_GAME_KEY); } catch (_) {}
+      document.getElementById('end-title').textContent = '제국 함락';
+      document.getElementById('end-desc').textContent = '모든 영토를 잃었습니다. 다시 도전해 전세계를 제패해 보세요!';
+      document.getElementById('res-years').textContent = formatTime(gameTime);
+      document.getElementById('res-battles').textContent = `${battleWins}회`;
+      document.getElementById('res-wins').textContent = `${getWins()}승`;
+      document.getElementById('end-overlay').classList.remove('hidden');
+      updateRecordLabel();
+    }
+  }
+
+  // ---- 렌더링 ----
+  function draw() {
+    const sIdx = Math.floor((gameTime % 60) / 15);
+    const season = SEASONS[sIdx];
+
+    // 바다 배경 그라데이션
+    const grad = ctx.createLinearGradient(0, 0, 0, vh);
+    grad.addColorStop(0, season.ocean);
+    grad.addColorStop(1, season.oceanDeep);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, vw, vh);
+
+    ctx.save();
+    ctx.translate(vw / 2, vh / 2);
+    ctx.scale(cam.scale, cam.scale);
+    ctx.translate(-cam.x, -cam.y);
+
+    // 바다 잔물결 (은은한 위도선 + 물결)
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    for (let y = 80; y < WORLD_H; y += 90) {
+      ctx.beginPath(); ctx.moveTo(-200, y); ctx.lineTo(WORLD_W + 200, y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 2;
+    SEA_WAVES.forEach(w => {
+      const dx = Math.sin(gameTime * 0.9 + w.phase) * 8;
+      ctx.beginPath();
+      ctx.moveTo(w.x + dx, w.y);
+      ctx.lineTo(w.x + dx + w.w, w.y);
+      ctx.stroke();
+    });
+
+    // 해협 점선 항로 먼저 그리기
+    const drawn = new Set();
+    regions.forEach(r => {
+      (r.sea || []).forEach(tid => {
+        const key = [r.id, tid].sort().join('-');
+        if (drawn.has(key)) return;
+        drawn.add(key);
+        const t = regionMap[tid];
+        if (!t) return;
+        ctx.save();
+        ctx.setLineDash([7, 7]);
+        ctx.strokeStyle = selectedId && (selectedId === r.id || selectedId === t.id) ? 'rgba(254,240,138,0.9)' : 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = selectedId && (selectedId === r.id || selectedId === t.id) ? 3 : 2;
+        ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+        ctx.restore();
+      });
+    });
+
+    // 육지 폴리곤 그림자 (입체감)
+    regions.forEach(r => {
+      ctx.beginPath();
+      r.poly.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1] + 7) : ctx.lineTo(p[0], p[1] + 7));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(15, 38, 56, 0.34)';
+      ctx.fill();
+    });
+
+    // 영토 본체 + 세력 컬러 틴트 + 굵은 세력 경계선
+    const selObj = selectedId ? regionMap[selectedId] : null;
+    regions.forEach(r => {
+      const f = FACTIONS[r.owner];
+      ctx.beginPath();
+      r.poly.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+      ctx.closePath();
+
+      // 기본 계절 지형색
+      ctx.fillStyle = r.owner === 'neutral' ? season.neut : season.land;
+      ctx.fill();
+
+      // 세력 반투명 오버레이 (9만 에이커 특유의 영지 색감!)
+      ctx.fillStyle = f.fill;
+      ctx.fill();
+
+      if (r.hitFlash > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${r.hitFlash * 0.45})`;
+        ctx.fill();
+      }
+      if (r.captureFlash > 0) {
+        ctx.fillStyle = `rgba(254,240,138,${r.captureFlash * 0.4})`;
+        ctx.fill();
+      }
+
+      // 선택 / 공격 가능 표시
+      const isSel = selectedId === r.id;
+      const isAdjTarget = selObj && selObj.owner === 'player' && selObj.adj.includes(r.id);
+
+      ctx.strokeStyle = isSel ? '#fef08a' : f.border;
+      ctx.lineWidth = isSel ? 5 : 3.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      if (isAdjTarget) {
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = r.owner === 'player' ? '#7dd3fc' : '#fde047';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    // 선택된 내 영토에서 인접 영토로 화살표 가이드
+    if (selObj && selObj.owner === 'player') {
+      selObj.adj.forEach(tid => {
+        const t = regionMap[tid];
+        if (!t) return;
+        const ang = Math.atan2(t.y - selObj.y, t.x - selObj.x);
+        const mx = (selObj.x + t.x) / 2;
+        const my = (selObj.y + t.y) / 2;
+        ctx.save();
+        ctx.translate(mx, my); ctx.rotate(ang);
+        ctx.fillStyle = t.owner === 'player' ? 'rgba(125,211,252,0.92)' : 'rgba(253,224,71,0.95)';
+        ctx.beginPath();
+        ctx.moveTo(9, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // 성(거점) 아이콘 + 병력 숫자 + 지역명
+    regions.forEach(r => {
+      const f = FACTIONS[r.owner];
+      // 작은 픽셀 성 실루엣
+      const cx = r.x, cy = r.y;
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      const bw = 16 + r.fort * 2, bh = 12;
+      ctx.fillRect(cx - bw / 2, cy - bh + 2, bw, bh);
+      ctx.strokeRect(cx - bw / 2, cy - bh + 2, bw, bh);
+      // 성가퀴
+      ctx.fillRect(cx - bw / 2, cy - bh - 3, 5, 5);
+      ctx.fillRect(cx - 2.5, cy - bh - 3, 5, 5);
+      ctx.fillRect(cx + bw / 2 - 5, cy - bh - 3, 5, 5);
+      // 깃발
+      ctx.fillStyle = f.color;
+      ctx.fillRect(cx + 1, cy - bh - 12, 10, 6);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(cx + 1, cy - bh - 12); ctx.lineTo(cx + 1, cy - bh - 1); ctx.stroke();
+
+      // 병력 배지
+      const numStr = String(Math.floor(r.troops));
+      ctx.font = 'bold 12px "Galmuri11", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const nw = Math.max(26, ctx.measureText(numStr).width + 10);
+      ctx.fillStyle = f.color;
+      drawRoundRect(cx - nw / 2, cy + 4, nw, 17, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(numStr, cx, cy + 13);
+
+      // 지역 이름
+      ctx.font = 'bold 10px "Pretendard", sans-serif';
+      ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(r.name, cx, cy + 29);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(r.name, cx, cy + 29);
+    });
+
+    // 진군하는 병사 떼 (9만 에이커 느낌의 바글바글 도트 부대!)
+    marches.forEach(m => {
+      const f = FACTIONS[m.owner];
+      const dots = Math.min(14, Math.max(4, Math.round(m.count / 3)));
+      const ang = Math.atan2(m.ty - m.sy, m.tx - m.sx);
+      for (let i = 0; i < dots; i++) {
+        const row = Math.floor(i / 4), col = (i % 4) - 1.5;
+        const bob = Math.sin(gameTime * 16 + i + m.seed) * 1.4;
+        const ox = (-row * 5) * Math.cos(ang) - (col * 5.5) * Math.sin(ang);
+        const oy = (-row * 5) * Math.sin(ang) + (col * 5.5) * Math.cos(ang) + bob;
+        ctx.fillStyle = f.unit;
+        ctx.beginPath(); ctx.arc(m.x + ox, m.y + oy, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      // 부대 인원수 라벨
+      ctx.font = 'bold 10px "Galmuri11", monospace';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      ctx.strokeText(String(m.count), m.x, m.y - 12);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(m.count), m.x, m.y - 12);
+    });
+
+    // 충돌 스파크
+    sparks.forEach(sp => {
+      ctx.globalAlpha = Math.max(0, sp.life);
+      ctx.fillStyle = sp.color;
+      ctx.fillRect(sp.x - 2, sp.y - 2, 4, 4);
+    });
+    ctx.globalAlpha = 1;
+
+    // 플로팅 텍스트
+    floats.forEach(fl => {
+      ctx.globalAlpha = Math.max(0, fl.life);
+      ctx.font = 'bold 12px "Galmuri11", "Pretendard", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      ctx.strokeText(fl.text, fl.x, fl.y);
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, fl.x, fl.y);
+    });
+    ctx.globalAlpha = 1;
+
+    // 계절 파티클 (꽃잎 / 낙엽 / 눈송이)
+    PARTICLES.forEach(p => {
+      ctx.fillStyle = season.pColor;
+      if (season.pType === 'snow') {
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s * 0.7, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillRect(p.x, p.y, p.s, p.s * 0.75);
+      }
+    });
+
+    ctx.restore();
+  }
+
+  // ---- HUD 업데이트 ----
+  function updateHUD() {
+    const sIdx = Math.floor((gameTime % 60) / 15);
+    const s = SEASONS[sIdx];
+    document.getElementById('season-dot').style.background = s.dot;
+    document.getElementById('hud-date').textContent = formatTime(gameTime);
+    document.getElementById('hud-gold').textContent = Math.floor(playerGold);
+    const pList = regions.filter(r => r.owner === 'player');
+    document.getElementById('hud-land').textContent = `${pList.length}/${regions.length}`;
+    const pTroops = Math.floor(pList.reduce((acc, r) => acc + r.troops, 0) + marches.filter(m => m.owner === 'player').reduce((a, m) => a + m.count, 0));
+    document.getElementById('hud-troop').textContent = pTroops;
+
+    // 점유율 바
+    const bar = document.getElementById('power-bar');
+    const order = ['player', ...AI_KEYS, 'neutral'];
+    bar.innerHTML = order.map(k => {
+      const cnt = regions.filter(r => r.owner === k).length;
+      if (!cnt) return '';
+      return `<div class="power-seg" style="width:${(cnt / regions.length * 100).toFixed(1)}%;background:${FACTIONS[k].color};"></div>`;
+    }).join('');
+  }
+
+  function updateBottomPanel() {
+    const empty = document.getElementById('panel-empty');
+    const sel = document.getElementById('panel-sel');
+    if (!selectedId || !regionMap[selectedId]) {
+      empty.style.display = 'block'; sel.style.display = 'none'; return;
+    }
+    const r = regionMap[selectedId];
+    const f = FACTIONS[r.owner];
+    empty.style.display = 'none'; sel.style.display = 'block';
+    document.getElementById('sel-chip').style.background = f.color;
+    document.getElementById('sel-name').textContent = `${r.name} · ${CONTINENTS[r.cont].name}`;
+    document.getElementById('sel-info').textContent = `${f.name} · 병력 ${Math.floor(r.troops)}`;
+
+    const isMine = r.owner === 'player';
+    document.getElementById('ratio-row').style.display = isMine ? 'grid' : 'none';
+    document.getElementById('upg-row').style.display = isMine ? 'grid' : 'none';
+
+    if (isMine) {
+      const cf = Math.round(30 * Math.pow(1.55, r.fort - 1));
+      const cm = Math.round(35 * Math.pow(1.55, r.farm - 1));
+      const cb = Math.round(40 * Math.pow(1.55, r.bar - 1));
+      document.getElementById('lv-fort').textContent = `Lv.${r.fort}`;
+      document.getElementById('lv-farm').textContent = `Lv.${r.farm}`;
+      document.getElementById('lv-bar').textContent = `Lv.${r.bar}`;
+      document.getElementById('cost-fort').textContent = r.fort >= 5 ? 'MAX' : `${cf}G`;
+      document.getElementById('cost-farm').textContent = r.farm >= 5 ? 'MAX' : `${cm}G`;
+      document.getElementById('cost-bar').textContent = r.bar >= 5 ? 'MAX' : `${cb}G`;
+      document.getElementById('upg-fort').disabled = r.fort >= 5 || playerGold < cf;
+      document.getElementById('upg-farm').disabled = r.farm >= 5 || playerGold < cm;
+      document.getElementById('upg-barracks').disabled = r.bar >= 5 || playerGold < cb;
+    }
+  }
+
+  // ---- 포인터 입력 (탭: 선택/진군, 드래그: 이동, 휠: 줌) ----
+  function handleTap(sx, sy) {
+    if (!running) return;
+    const w = screenToWorld(sx, sy);
+    // 폴리곤 우선 검사, 다음 원 반경 34px 보정
+    let hit = regions.find(r => pointInPoly(w.x, w.y, r.poly));
+    if (!hit) {
+      const nearest = regions.reduce((best, r) => {
+        const d = Math.hypot(r.x - w.x, r.y - w.y);
+        return (d < 36 && (!best || d < best.d)) ? { r, d } : best;
+      }, null);
+      hit = nearest ? nearest.r : null;
+    }
+    if (!hit) { selectedId = null; updateBottomPanel(); return; }
+
+    if (selectedId && regionMap[selectedId] && regionMap[selectedId].owner === 'player' && selectedId !== hit.id) {
+      const from = regionMap[selectedId];
+      if (from.adj.includes(hit.id)) {
+        const ok = dispatchTroops(from.id, hit.id, dispatchRatio);
+        if (!ok) showToast('병력이 부족합니다! (최소 2명 필요)');
+        updateBottomPanel();
+        return;
+      }
+    }
+    selectedId = hit.id;
+    updateBottomPanel();
+    beep(420, 0.03, 'triangle', 0.025);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    isDrag = true; dragMoved = false;
+    dragStart = { x: e.clientX, y: e.clientY };
+    camStart = { x: cam.x, y: cam.y };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!isDrag) return;
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    if (Math.hypot(dx, dy) > 6) dragMoved = true;
+    if (dragMoved) {
+      cam.x = camStart.x - dx / cam.scale;
+      cam.y = camStart.y - dy / cam.scale;
+    }
+  });
+  window.addEventListener('pointerup', e => {
+    if (!isDrag) return;
+    isDrag = false;
+    if (!dragMoved) handleTap(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.9 : 1.1;
+    cam.scale = Math.max(0.45, Math.min(2.2, cam.scale * factor));
+  }, { passive: false });
+
+  // ---- 버튼 바인딩 ----
+  document.getElementById('btn-zin').onclick = () => { cam.scale = Math.min(2.2, cam.scale * 1.2); };
+  document.getElementById('btn-zout').onclick = () => { cam.scale = Math.max(0.45, cam.scale / 1.2); };
+  document.getElementById('btn-fit').onclick = fitMap;
+
+  document.getElementById('btn-spd').onclick = e => {
+    speed = speed === 1 ? 2 : speed === 2 ? 3 : 1;
+    e.currentTarget.textContent = `${speed}×`;
+  };
+  document.getElementById('btn-pause').onclick = e => {
+    paused = !paused;
+    e.currentTarget.classList.toggle('active', paused);
+    showToast(paused ? '일시정지됨' : '전투 재개');
+    if (paused) saveGame();
+  };
+  document.getElementById('btn-auto').onclick = e => {
+    autoPlay = !autoPlay;
+    e.currentTarget.classList.toggle('active', autoPlay);
+    showToast(autoPlay ? '🤖 자동 진군 ON' : '자동 진군 OFF');
+  };
+  document.getElementById('btn-sound').onclick = e => {
+    soundOn = !soundOn;
+    e.currentTarget.textContent = soundOn ? '🔊' : '🔇';
+  };
+  document.getElementById('btn-menu').onclick = () => {
+    if (running) saveGame();
+    paused = true;
+    updateRecordLabel();
+    document.getElementById('start-overlay').classList.remove('hidden');
+  };
+
+  document.querySelectorAll('.btn-ratio').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.btn-ratio').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      dispatchRatio = parseFloat(btn.dataset.r);
+    };
+  });
+  document.getElementById('upg-fort').onclick = () => upgradeRegion(selectedId, 'fort');
+  document.getElementById('upg-farm').onclick = () => upgradeRegion(selectedId, 'farm');
+  document.getElementById('upg-barracks').onclick = () => upgradeRegion(selectedId, 'bar');
+
+  document.querySelectorAll('.pick-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.pick-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      startPick = btn.dataset.start;
+    };
+  });
+  document.getElementById('btn-start').onclick = () => startNewGame(startPick);
+  document.getElementById('btn-resume').onclick = () => { if (!loadGame()) startNewGame(startPick); };
+  document.getElementById('btn-restart').onclick = () => startNewGame(startPick);
+
+  // ---- 루프 ----
+  function loop(ts) {
+    if (!lastFrame) lastFrame = ts;
+    const dt = Math.min(0.05, Math.max(0, (ts - lastFrame) / 1000));
+    lastFrame = ts;
+    try {
+      step(dt);
+      draw();
+    } catch (err) {
+      try { showToast('화면 오류: ' + (err && err.message ? err.message : '알 수 없음')); } catch (_) {}
+    }
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  initRegions();
+  fitMap();
+  updateRecordLabel();
+  updateHUD();
+  try { draw(); } catch (_) {}
+  setTimeout(() => { resize(); fitMap(); try { draw(); } catch (_) {} }, 120);
+  requestAnimationFrame(loop);
+
+  // =========================================================================
+  // 🌐 웹 배포 전용 보상형 광고 설정 (이 부분만 바꾸면 실제 광고 연결!)
+  // =========================================================================
+  const AD_CONFIG = {
+    provider: 'demo',      // 'demo' | 'adsense' | 'crazygames'
+    adsenseClient: '',     // 예: 'ca-pub-1234567890123456'
+    adsenseChannel: '',    // 선택: H5 Games 광고 채널
+    testMode: true         // 실제 배포·승인 완료 후 false 로 변경
+  };
+  let adCooldownGold = 0;
+  let adCooldownTroop = 0;
+  let reviveUsedThisRun = false;
+  let adPlaying = false;
+  let adCancelFn = null;
+
+  // AdSense H5 Games 스크립트 동적 로드
+  if (AD_CONFIG.provider === 'adsense' && AD_CONFIG.adsenseClient) {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(AD_CONFIG.adsenseClient);
+    s.crossOrigin = 'anonymous';
+    if (AD_CONFIG.testMode) s.setAttribute('data-adbreak-test', 'on');
+    document.head.appendChild(s);
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = function(o) { window.adsbygoogle.push(o); };
+    try { window.adConfig({ preloadAdBreaks: 'on' }); } catch (_) {}
+  }
+
+  function showRewardedAd(label, onReward) {
+    if (adPlaying) return;
+    adPlaying = true;
+    const prevPaused = paused;
+    paused = true;
+    const done = (ok) => {
+      adPlaying = false;
+      paused = prevPaused;
+      if (ok) {
+        try { onReward(); } catch (_) {}
+        beep(740, 0.08, 'triangle', 0.05);
+      }
+      refreshAdButtons();
+    };
+
+    if (AD_CONFIG.provider === 'adsense' && typeof window.adBreak === 'function') {
+      try {
+        window.adBreak({
+          type: 'reward',
+          name: label,
+          beforeReward: (showAdFn) => { showAdFn(); },
+          adDismissed: () => done(false),
+          adViewed: () => done(true),
+          adBreakDone: (info) => {
+            if (info && info.breakStatus !== 'viewed' && adPlaying) done(false);
+          }
+        });
+        return;
+      } catch (_) {}
+    }
+
+    if (AD_CONFIG.provider === 'crazygames' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
+      try {
+        window.CrazyGames.SDK.ad.requestAd('rewarded', {
+          adFinished: () => done(true),
+          adError: () => done(false)
+        });
+        return;
+      } catch (_) {}
+    }
+
+    // Demo 미리보기 광고 모달 (3초)
+    const ov = document.getElementById('ad-overlay');
+    const prog = document.getElementById('ad-progress');
+    const tmr = document.getElementById('ad-timer');
+    const title = document.getElementById('ad-modal-title');
+    title.textContent = label + ' · 광고 시청 중';
+    prog.style.width = '0%';
+    ov.classList.remove('hidden');
+    let elapsed = 0;
+    const total = 3000;
+    const iv = setInterval(() => {
+      elapsed += 100;
+      const pct = Math.min(100, (elapsed / total) * 100);
+      prog.style.width = pct + '%';
+      const left = Math.max(0, Math.ceil((total - elapsed) / 1000));
+      tmr.textContent = left > 0 ? left + '초 후 보상이 지급됩니다' : '보상 지급 완료!';
+      if (elapsed >= total) {
+        clearInterval(iv);
+        ov.classList.add('hidden');
+        done(true);
+      }
+    }, 100);
+    adCancelFn = () => {
+      clearInterval(iv);
+      ov.classList.add('hidden');
+      done(false);
+    };
+  }
+
+  function refreshAdButtons() {
+    const bg = document.getElementById('btn-ad-gold');
+    if (bg) {
+      bg.disabled = adCooldownGold > 0 || !running;
+      bg.textContent = adCooldownGold > 0 ? '📺 ' + Math.ceil(adCooldownGold) + 's' : '📺 +100G';
+    }
+    const bt = document.getElementById('btn-ad-troop');
+    if (bt) {
+      const r = selectedId ? regionMap[selectedId] : null;
+      const mine = r && r.owner === 'player';
+      bt.style.display = mine ? 'block' : 'none';
+      bt.disabled = adCooldownTroop > 0 || !running;
+      bt.textContent = adCooldownTroop > 0
+        ? '📺 전선 보충 대기 (' + Math.ceil(adCooldownTroop) + 's)'
+        : '📺 광고 보고 선택 영토 +15명 보충';
+    }
+    const br = document.getElementById('btn-ad-revive');
+    if (br) {
+      const pCount = regions.filter(r => r.owner === 'player').length;
+      br.style.display = (!running && pCount === 0 && !reviveUsedThisRun) ? 'block' : 'none';
+    }
+  }
+
+  document.getElementById('ad-cancel').onclick = () => { if (adCancelFn) adCancelFn(); };
+
+  const btnAdGold = document.getElementById('btn-ad-gold');
+  if (btnAdGold) btnAdGold.onclick = () => {
+    if (adCooldownGold > 0 || !running) return;
+    showRewardedAd('비상 군자금 +100G', () => {
+      playerGold += 100;
+      adCooldownGold = 60;
+      showToast('💰 보상형 광고 보상: 군자금 +100G 지급!');
+      updateHUD();
+    });
+  };
+
+  const btnAdTroop = document.getElementById('btn-ad-troop');
+  if (btnAdTroop) btnAdTroop.onclick = () => {
+    const r = selectedId ? regionMap[selectedId] : null;
+    if (!r || r.owner !== 'player' || adCooldownTroop > 0 || !running) return;
+    showRewardedAd('전선 보충 +15명', () => {
+      r.troops += 15;
+      adCooldownTroop = 60;
+      showToast('⚔️ ' + r.name + ' 병력 +15명 보충 완료!');
+      updateBottomPanel();
+      updateHUD();
+    });
+  };
+
+  const btnAdRevive = document.getElementById('btn-ad-revive');
+  if (btnAdRevive) btnAdRevive.onclick = () => {
+    if (reviveUsedThisRun) return;
+    showRewardedAd('제국 부활', () => {
+      reviveUsedThisRun = true;
+      const target = regions.find(r => r.id === startPick) || regions[0];
+      if (target) {
+        target.owner = 'player';
+        target.troops = Math.max(35, target.troops);
+        selectedId = target.id;
+      }
+      playerGold += 120;
+      running = true;
+      paused = false;
+      document.getElementById('end-overlay').classList.add('hidden');
+      showToast('🔥 부활 성공! ' + (target ? target.name : '') + ' 탈환 +120G');
+      updateHUD();
+      updateBottomPanel();
+    });
+  };
+
+  const _origStartNew = document.getElementById('btn-start').onclick;
+  document.getElementById('btn-start').onclick = () => {
+    reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0;
+    if (_origStartNew) _origStartNew();
+    refreshAdButtons();
+  };
+  const _origRestart = document.getElementById('btn-restart').onclick;
+  document.getElementById('btn-restart').onclick = () => {
+    reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0;
+    if (_origRestart) _origRestart();
+    refreshAdButtons();
+  };
+
+  setInterval(() => {
+    if (adCooldownGold > 0) adCooldownGold = Math.max(0, adCooldownGold - 1);
+    if (adCooldownTroop > 0) adCooldownTroop = Math.max(0, adCooldownTroop - 1);
+    refreshAdButtons();
+  }, 1000);
+  refreshAdButtons();
+
+})();
+</script>
+</body>
+</html>
