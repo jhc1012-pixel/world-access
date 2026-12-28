@@ -508,7 +508,6 @@ canvas#world:active { cursor: grabbing; }
     <div class="hud-actions">
       <button class="btn-mini" id="btn-relay" title="후방 자동 보급">보급 OFF</button>
       <button class="btn-mini" id="btn-diplo" title="외교·불가침">🤝</button>
-      <button class="btn-mini" id="btn-auto" title="자동 진군">자동</button>
       <button class="btn-mini active" id="btn-spd" title="배속">1×</button>
       <button class="btn-mini" id="btn-pause" title="일시정지">⏸</button>
       <button class="btn-mini" id="btn-sound" title="효과음">🔊</button>
@@ -798,7 +797,7 @@ canvas#world:active { cursor: grabbing; }
   let lastSeasonIdx = 0;
   let speed = 1;
   let paused = false;
-  let autoPlay = false;
+  let autoPlay = false; // removed in v3.1
   let running = false;
   let battleWins = 0;
   let startPick = 'skorea';
@@ -1835,7 +1834,7 @@ canvas#world:active { cursor: grabbing; }
     showToast(paused ? '일시정지됨' : '전투 재개');
     if (paused) saveGame();
   };
-  document.getElementById('btn-auto').onclick = e => {
+  const _unusedAutoBtn = document.getElementById('btn-auto'); if (_unusedAutoBtn) _unusedAutoBtn.onclick = e => {
     autoPlay = !autoPlay;
     e.currentTarget.classList.toggle('active', autoPlay);
     showToast(autoPlay ? '🤖 자동 진군 ON' : '자동 진군 OFF');
