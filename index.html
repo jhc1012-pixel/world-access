@@ -410,6 +410,18 @@ canvas#world:active { cursor: grabbing; }
   .map-ctrl { right: 16px; bottom: 136px; }
 }
 
+.lang-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(15,23,42,0.72);
+  color: #f8fafc; font-size: 11px; font-weight: 800;
+  padding: 5px 9px; border-radius: 999px; cursor: pointer;
+  letter-spacing: 0.04em;
+}
+.lang-toggle:active { transform: scale(0.96); }
+.lang-top-right { position: absolute; top: 14px; right: 14px; z-index: 5; }
+
+
 /* ---- 웹 배포 전용 보상형 광고 UI ---- */
 .ad-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -465,7 +477,7 @@ canvas#world:active { cursor: grabbing; }
       <span class="pixel-num" id="hud-date">1년 봄</span>
       <span style="opacity:.4">|</span>
       <div class="hud-stats">
-        <span class="stat-item stat-gold">💰 <span class="pixel-num" id="hud-gold">80</span> <button class="ad-btn" id="btn-ad-gold" title="보상형 광고로 비상 군자금 +100G">📺 +100G</button></span>
+        <span class="stat-item stat-gold">💰 <span class="pixel-num" id="hud-gold">80</span> <button class="ad-btn" id="btn-ad-gold" title="Rewarded Ad +100G">📺 +100G</button></span>
         <span class="stat-item stat-land">🏳 <span class="pixel-num" id="hud-land">2/29</span></span>
         <span class="stat-item stat-troop">⚔ <span class="pixel-num" id="hud-troop">40</span></span>
       </div>
@@ -531,8 +543,9 @@ canvas#world:active { cursor: grabbing; }
 
   <!-- 시작 화면 -->
   <div class="overlay" id="start-overlay">
-    <div class="modal">
-      <h1>월드 에이커</h1>
+    <div class="modal" style="position:relative;">
+      <button class="lang-toggle lang-top-right" id="btn-lang-start" type="button">EN</button>
+      <h1 id="start-title">월드 에이커</h1>
       <p class="desc">사계절이 흐르는 전세계 <b>63개 세분화 영토</b>와 <b>6개 국가별 고유 특성</b>! 도로 위에서 충돌하고 6개 대륙을 모두 제패하세요.</p>
       <div class="season-preview">
         <div class="sp-box" style="background:#86c26f;">봄 · 성장+</div>
@@ -576,10 +589,10 @@ canvas#world:active { cursor: grabbing; }
   <div class="ad-card">
     <span class="ad-badge" id="ad-provider-badge">REWARDED AD · DEMO</span>
     <div class="ad-title" id="ad-modal-title">보상형 광고 재생 중</div>
-    <p class="ad-desc" id="ad-modal-desc">애드센스 및 H5 Games Ads 승인 완료 후 AD_CONFIG.provider를 'adsense'로 전환하면 실제 광고가 노출됩니다.</p>
+    <p class="ad-desc" id="ad-modal-desc">H5 Games Ads 승인 후 AD_CONFIG.provider를 'adsense'로 전환하면 실제 광고가 노출됩니다.</p>
     <div class="ad-bar"><div id="ad-progress"></div></div>
-    <div class="ad-timer" id="ad-timer">3초 후 보상이 지급됩니다</div>
-    <button class="ad-close" id="ad-cancel">닫기 (보상 취소)</button>
+    <div class="ad-timer" id="ad-timer">3s</div>
+    <button class="ad-close" id="ad-cancel">Close</button>
   </div>
 </div>
 
@@ -1716,20 +1729,120 @@ canvas#world:active { cursor: grabbing; }
   setTimeout(() => { resize(); fitMap(); try { draw(); } catch (_) {} }, 120);
   requestAnimationFrame(loop);
 
-  // =========================================================================
-  // 🌐 웹 배포 전용 보상형 광고 설정 (실제 게시자 ID 연결 완료)
-  // =========================================================================
+  // ---- 다국어 (KO / EN) ----
+  const LANG_KEY = 'wa_lang_v1';
+  let lang = 'ko';
+  try {
+    const savedLang = localStorage.getItem(LANG_KEY);
+    if (savedLang === 'en' || savedLang === 'ko') lang = savedLang;
+    else if (typeof navigator !== 'undefined' && navigator.language && !navigator.language.toLowerCase().startsWith('ko')) lang = 'en';
+  } catch (_) {}
+
+  const I18N = {
+    ko: {
+      btn: 'EN',
+      title: '월드 에이커',
+      desc: '사계절이 흐르는 전세계 <b>63개 세분화 영토</b>와 <b>6개 국가별 고유 특성</b>! 도로 위에서 충돌하고 6개 대륙을 모두 제패하세요.',
+      seasons: ['봄 · 성장+', '여름 · 교역+', '가을 · 수확+', '겨울 · 방어+'],
+      seasonNames: ['봄', '여름', '가을', '겨울'],
+      pickLabel: '출발 거점 선택',
+      startBtn: '세계 정복 시작',
+      resumeBtn: '이전 게임 이어하기',
+      restartBtn: '새로 시작하기',
+      winTitle: '👑 세계 통일 완료!',
+      winDesc: '전세계 63개 영토가 당신의 깃발 아래 하나로 모였습니다!',
+      loseTitle: '제국 함락',
+      loseDesc: '모든 영토를 잃었습니다. 다시 도전해 전세계를 제패해 보세요!',
+      resYears: '소요 기간', resBattles: '승리 교전', resWins: '통산 승리',
+      fort: '성벽', farm: '농장', bar: '병영',
+      nations: {
+        skorea: { pn: '🇰🇷 대한민국 제국', ps: '방어+20% · 업글 -15%' },
+        france: { pn: '🇪🇺 유럽 연합', ps: '세금+25% · 가을+15%' },
+        us_ne:  { pn: '🇺🇸 북미 연방', ps: '보충+20% · 진군속도+20%' },
+        brz_s:  { pn: '🇧🇷 남미 동맹', ps: '봄·여름성장+32% · 약탈+22G' },
+        egypt:  { pn: '🇪🇬 나일 술탄국', ps: '공격+10% · 겨울약화 절반' },
+        aus_e:  { pn: '🇦🇺 오세아니아 연방', ps: '해협속도+50% · 중립손실-28%' }
+      },
+      auto: '자동', pause: '일시정지',
+      adGold: '📺 +100G', adTroop: '📺 광고 보고 선택 영토 +15명 보충', adRevive: '📺 광고 보고 부활하기 (영토 복구 +120G)'
+    },
+    en: {
+      btn: 'KO',
+      title: 'World Acres',
+      desc: 'Conquer <b>63 world regions</b> across 4 shifting seasons with <b>6 unique nation traits</b>. Clash on the roads and unite all 6 continents!',
+      seasons: ['Spring · Grow+', 'Summer · Trade+', 'Autumn · Tax+', 'Winter · Def+'],
+      seasonNames: ['Spring', 'Summer', 'Autumn', 'Winter'],
+      pickLabel: 'Choose Starting Nation',
+      startBtn: 'Start Conquest',
+      resumeBtn: 'Resume Game',
+      restartBtn: 'Play Again',
+      winTitle: '👑 World Unified!',
+      winDesc: 'All 63 regions now stand under your banner!',
+      loseTitle: 'Empire Fallen',
+      loseDesc: 'You lost all territories. Try again to conquer the world!',
+      resYears: 'Duration', resBattles: 'Battles Won', resWins: 'Total Wins',
+      fort: 'Fort', farm: 'Farm', bar: 'Barracks',
+      nations: {
+        skorea: { pn: '🇰🇷 Korean Empire', ps: 'Def +20% · Upgrade -15%' },
+        france: { pn: '🇪🇺 European Union', ps: 'Tax +25% · Autumn +15%' },
+        us_ne:  { pn: '🇺🇸 North America', ps: 'Growth +20% · Speed +20%' },
+        brz_s:  { pn: '🇧🇷 South America', ps: 'Spr/Sum +32% · Loot +22G' },
+        egypt:  { pn: '🇪🇬 Nile Sultanate', ps: 'Atk +10% · Half Winter Pen.' },
+        aus_e:  { pn: '🇦🇺 Oceania', ps: 'Sea Spd +50% · Neut Loss -28%' }
+      },
+      auto: 'Auto', pause: 'Pause',
+      adGold: '📺 +100G', adTroop: '📺 Watch Ad: +15 Troops', adRevive: '📺 Watch Ad: Revive (+120G)'
+    }
+  };
+
+  function applyLang() {
+    const t = I18N[lang] || I18N.ko;
+    const bs = document.getElementById('btn-lang-start'); if (bs) bs.textContent = t.btn;
+    const bh = document.getElementById('btn-lang-hud'); if (bh) bh.textContent = t.btn;
+    const st = document.getElementById('start-title'); if (st) st.textContent = t.title;
+    const sd = document.querySelector('#start-overlay .desc'); if (sd) sd.innerHTML = t.desc;
+    const sp = document.querySelectorAll('#start-overlay .sp-box');
+    for (let i = 0; i < sp.length && i < 4; i++) sp[i].textContent = t.seasons[i];
+    const startBtn = document.getElementById('btn-start'); if (startBtn) startBtn.textContent = t.startBtn;
+    const resBtn = document.getElementById('btn-resume'); if (resBtn) resBtn.textContent = t.resumeBtn;
+    const reBtn = document.getElementById('btn-restart'); if (reBtn) reBtn.textContent = t.restartBtn;
+    const pbtns = document.querySelectorAll('#start-grid .pick-btn');
+    pbtns.forEach(btn => {
+      const k = btn.getAttribute('data-start');
+      if (t.nations[k]) {
+        const pn = btn.querySelector('.pn'); if (pn) pn.textContent = t.nations[k].pn;
+        const ps = btn.querySelector('.ps'); if (ps) ps.textContent = t.nations[k].ps;
+      }
+    });
+    const labels = document.querySelectorAll('#end-overlay .res-box span');
+    if (labels.length >= 3) { labels[0].textContent = t.resYears; labels[1].textContent = t.resBattles; labels[2].textContent = t.resWins; }
+    const uF = document.querySelector('#upg-fort span'); if (uF && uF.firstChild) uF.firstChild.textContent = '🛡 ' + t.fort + ' ';
+    const uM = document.querySelector('#upg-farm span'); if (uM && uM.firstChild) uM.firstChild.textContent = '🌾 ' + t.farm + ' ';
+    const uB = document.querySelector('#upg-barracks span'); if (uB && uB.firstChild) uB.firstChild.textContent = '⚔ ' + t.bar + ' ';
+    const autoB = document.getElementById('btn-auto'); if (autoB) autoB.textContent = t.auto;
+    const adR = document.getElementById('btn-ad-revive'); if (adR) adR.textContent = t.adRevive;
+    const adT = document.getElementById('btn-ad-troop'); if (adT && adT.textContent.indexOf('(') === -1) adT.textContent = t.adTroop;
+    document.title = lang === 'en' ? 'World Acres : 4-Season Conquest' : '월드 에이커 : 사계절 세계 정복';
+  }
+  function toggleLang() {
+    lang = lang === 'ko' ? 'en' : 'ko';
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    applyLang();
+  }
+  const _bls = document.getElementById('btn-lang-start'); if (_bls) _bls.onclick = toggleLang;
+  const _blh = document.getElementById('btn-lang-hud'); if (_blh) _blh.onclick = toggleLang;
+  applyLang();
+
+
   const AD_CONFIG = {
-    provider: 'demo',                      // H5 Games Ads 승인 후 'adsense' 로 전환
+    provider: 'demo',
     adsenseClient: 'ca-pub-9659648134896616',
     adsenseChannel: '',
     testMode: true
   };
   let adCooldownGold = 0, adCooldownTroop = 0, reviveUsedThisRun = false, adPlaying = false, adCancelFn = null;
-
   if (AD_CONFIG.provider === 'adsense' && AD_CONFIG.adsenseClient) {
-    const s = document.createElement('script');
-    s.async = true;
+    const s = document.createElement('script'); s.async = true;
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(AD_CONFIG.adsenseClient);
     s.crossOrigin = 'anonymous';
     if (AD_CONFIG.testMode) s.setAttribute('data-adbreak-test', 'on');
@@ -1738,104 +1851,48 @@ canvas#world:active { cursor: grabbing; }
     window.adBreak = window.adConfig = function(o) { window.adsbygoogle.push(o); };
     try { window.adConfig({ preloadAdBreaks: 'on' }); } catch (_) {}
   }
-
   function showRewardedAd(label, onReward) {
-    if (adPlaying) return;
-    adPlaying = true;
-    const prevPaused = paused;
-    paused = true;
-    const done = (ok) => {
-      adPlaying = false;
-      paused = prevPaused;
-      if (ok) { try { onReward(); } catch (_) {} beep(740, 0.08, 'triangle', 0.05); }
-      refreshAdButtons();
-    };
+    if (adPlaying) return; adPlaying = true; const prevPaused = paused; paused = true;
+    const done = (ok) => { adPlaying = false; paused = prevPaused; if (ok) { try { onReward(); } catch (_) {} beep(740, 0.08, 'triangle', 0.05); } refreshAdButtons(); };
     if (AD_CONFIG.provider === 'adsense' && typeof window.adBreak === 'function') {
-      try {
-        window.adBreak({
-          type: 'reward', name: label,
-          beforeReward: (showAdFn) => { showAdFn(); },
-          adDismissed: () => done(false),
-          adViewed: () => done(true),
-          adBreakDone: (info) => { if (info && info.breakStatus !== 'viewed' && adPlaying) done(false); }
-        });
-        return;
-      } catch (_) {}
+      try { window.adBreak({ type:'reward', name:label, beforeReward:(fn)=>{fn();}, adDismissed:()=>done(false), adViewed:()=>done(true), adBreakDone:(i)=>{ if (i && i.breakStatus!=='viewed' && adPlaying) done(false); } }); return; } catch (_) {}
     }
     if (AD_CONFIG.provider === 'crazygames' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
-      try {
-        window.CrazyGames.SDK.ad.requestAd('rewarded', { adFinished: () => done(true), adError: () => done(false) });
-        return;
-      } catch (_) {}
+      try { window.CrazyGames.SDK.ad.requestAd('rewarded', { adFinished:()=>done(true), adError:()=>done(false) }); return; } catch (_) {}
     }
-    const ov = document.getElementById('ad-overlay');
-    const prog = document.getElementById('ad-progress');
-    const tmr = document.getElementById('ad-timer');
-    document.getElementById('ad-modal-title').textContent = label + ' · 광고 시청 중';
-    prog.style.width = '0%';
-    ov.classList.remove('hidden');
-    let elapsed = 0; const total = 3000;
+    const ov = document.getElementById('ad-overlay'); const prog = document.getElementById('ad-progress'); const tmr = document.getElementById('ad-timer');
+    document.getElementById('ad-modal-title').textContent = label;
+    prog.style.width = '0%'; ov.classList.remove('hidden'); let elapsed = 0; const total = 3000;
     const iv = setInterval(() => {
-      elapsed += 100;
-      prog.style.width = Math.min(100, (elapsed / total) * 100) + '%';
-      const left = Math.max(0, Math.ceil((total - elapsed) / 1000));
-      tmr.textContent = left > 0 ? left + '초 후 보상이 지급됩니다' : '보상 지급 완료!';
+      elapsed += 100; prog.style.width = Math.min(100, (elapsed/total)*100) + '%';
+      const left = Math.max(0, Math.ceil((total-elapsed)/1000));
+      tmr.textContent = left > 0 ? (lang==='en' ? left + 's left' : left + '초 후 보상 지급') : (lang==='en' ? 'Reward Ready!' : '보상 지급 완료!');
       if (elapsed >= total) { clearInterval(iv); ov.classList.add('hidden'); done(true); }
     }, 100);
     adCancelFn = () => { clearInterval(iv); ov.classList.add('hidden'); done(false); };
   }
-
   function refreshAdButtons() {
     const bg = document.getElementById('btn-ad-gold');
     if (bg) { bg.disabled = adCooldownGold > 0 || !running; bg.textContent = adCooldownGold > 0 ? '📺 ' + Math.ceil(adCooldownGold) + 's' : '📺 +100G'; }
     const bt = document.getElementById('btn-ad-troop');
     if (bt) {
-      const r = selectedId ? regionMap[selectedId] : null;
-      const mine = r && r.owner === 'player';
-      bt.style.display = mine ? 'block' : 'none';
-      bt.disabled = adCooldownTroop > 0 || !running;
-      bt.textContent = adCooldownTroop > 0 ? '📺 전선 보충 대기 (' + Math.ceil(adCooldownTroop) + 's)' : '📺 광고 보고 선택 영토 +15명 보충';
+      const r = selectedId ? regionMap[selectedId] : null; const mine = r && r.owner === 'player';
+      bt.style.display = mine ? 'block' : 'none'; bt.disabled = adCooldownTroop > 0 || !running;
+      bt.textContent = adCooldownTroop > 0 ? (lang==='en' ? '📺 Cooldown ('+Math.ceil(adCooldownTroop)+'s)' : '📺 전선 보충 대기 ('+Math.ceil(adCooldownTroop)+'s)') : (lang==='en' ? '📺 Watch Ad: +15 Troops' : '📺 광고 보고 선택 영토 +15명 보충');
     }
     const br = document.getElementById('btn-ad-revive');
-    if (br) {
-      const pCount = regions.filter(r => r.owner === 'player').length;
-      br.style.display = (!running && pCount === 0 && !reviveUsedThisRun) ? 'block' : 'none';
-    }
+    if (br) { const pc = regions.filter(r => r.owner==='player').length; br.style.display = (!running && pc===0 && !reviveUsedThisRun) ? 'block' : 'none'; br.textContent = lang==='en' ? '📺 Watch Ad: Revive (+120G)' : '📺 광고 보고 부활하기 (영토 복구 +120G)'; }
   }
   document.getElementById('ad-cancel').onclick = () => { if (adCancelFn) adCancelFn(); };
   const btnAdGold = document.getElementById('btn-ad-gold');
-  if (btnAdGold) btnAdGold.onclick = () => {
-    if (adCooldownGold > 0 || !running) return;
-    showRewardedAd('비상 군자금 +100G', () => { playerGold += 100; adCooldownGold = 60; showToast('💰 보상형 광고 보상: 군자금 +100G 지급!'); updateHUD(); });
-  };
+  if (btnAdGold) btnAdGold.onclick = () => { if (adCooldownGold>0||!running) return; showRewardedAd(lang==='en'?'Bonus +100G':'비상 군자금 +100G', ()=>{ playerGold+=100; adCooldownGold=60; showToast(lang==='en'?'💰 +100G Reward!':'💰 군자금 +100G 지급!'); updateHUD(); }); };
   const btnAdTroop = document.getElementById('btn-ad-troop');
-  if (btnAdTroop) btnAdTroop.onclick = () => {
-    const r = selectedId ? regionMap[selectedId] : null;
-    if (!r || r.owner !== 'player' || adCooldownTroop > 0 || !running) return;
-    showRewardedAd('전선 보충 +15명', () => { r.troops += 15; adCooldownTroop = 60; showToast('⚔️ ' + r.name + ' 병력 +15명 보충 완료!'); updateBottomPanel(); updateHUD(); });
-  };
+  if (btnAdTroop) btnAdTroop.onclick = () => { const r=selectedId?regionMap[selectedId]:null; if (!r||r.owner!=='player'||adCooldownTroop>0||!running) return; showRewardedAd(lang==='en'?'+15 Troops':'전선 보충 +15명', ()=>{ r.troops+=15; adCooldownTroop=60; showToast(lang==='en'?'⚔️ +15 Troops!':'⚔️ '+r.name+' +15명 보충!'); updateBottomPanel(); updateHUD(); }); };
   const btnAdRevive = document.getElementById('btn-ad-revive');
-  if (btnAdRevive) btnAdRevive.onclick = () => {
-    if (reviveUsedThisRun) return;
-    showRewardedAd('제국 부활', () => {
-      reviveUsedThisRun = true;
-      const target = regions.find(r => r.id === startPick) || regions[0];
-      if (target) { target.owner = 'player'; target.troops = Math.max(35, target.troops); selectedId = target.id; }
-      playerGold += 120; running = true; paused = false;
-      document.getElementById('end-overlay').classList.add('hidden');
-      showToast('🔥 부활 성공! ' + (target ? target.name : '') + ' 탈환 +120G');
-      updateHUD(); updateBottomPanel();
-    });
-  };
-  const _origStartNew = document.getElementById('btn-start').onclick;
-  document.getElementById('btn-start').onclick = () => { reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0; if (_origStartNew) _origStartNew(); refreshAdButtons(); };
-  const _origRestart = document.getElementById('btn-restart').onclick;
-  document.getElementById('btn-restart').onclick = () => { reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0; if (_origRestart) _origRestart(); refreshAdButtons(); };
-  setInterval(() => {
-    if (adCooldownGold > 0) adCooldownGold = Math.max(0, adCooldownGold - 1);
-    if (adCooldownTroop > 0) adCooldownTroop = Math.max(0, adCooldownTroop - 1);
-    refreshAdButtons();
-  }, 1000);
+  if (btnAdRevive) btnAdRevive.onclick = () => { if (reviveUsedThisRun) return; showRewardedAd(lang==='en'?'Revive':'제국 부활', ()=>{ reviveUsedThisRun=true; const tg=regions.find(r=>r.id===startPick)||regions[0]; if(tg){tg.owner='player';tg.troops=Math.max(35,tg.troops);selectedId=tg.id;} playerGold+=120; running=true; paused=false; document.getElementById('end-overlay').classList.add('hidden'); updateHUD(); updateBottomPanel(); }); };
+  const _os = document.getElementById('btn-start').onclick; document.getElementById('btn-start').onclick = ()=>{ reviveUsedThisRun=false; adCooldownGold=0; adCooldownTroop=0; if(_os)_os(); refreshAdButtons(); };
+  const _or = document.getElementById('btn-restart').onclick; document.getElementById('btn-restart').onclick = ()=>{ reviveUsedThisRun=false; adCooldownGold=0; adCooldownTroop=0; if(_or)_or(); refreshAdButtons(); };
+  setInterval(()=>{ if(adCooldownGold>0)adCooldownGold=Math.max(0,adCooldownGold-1); if(adCooldownTroop>0)adCooldownTroop=Math.max(0,adCooldownTroop-1); refreshAdButtons(); }, 1000);
   refreshAdButtons();
 
 })();
