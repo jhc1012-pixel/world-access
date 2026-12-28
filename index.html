@@ -429,6 +429,48 @@ canvas#world:active { cursor: grabbing; }
 .lang-top-right { position: absolute; top: 14px; right: 14px; z-index: 5; }
 
 
+/* ---- v3.0: 난이도 · 업적 · 외교 · 후방 자동 보급 ---- */
+.diff-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 6px; }
+.diff-btn {
+  padding: 7px 6px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.diff-btn.active { background: #0ea5e9; border-color: #bae6fd; color: #fff; }
+.ach-strip { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0 10px; }
+.ach-chip {
+  font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14); background: rgba(15,23,42,0.55); color: rgba(226,232,240,0.45);
+}
+.ach-chip.unlocked {
+  border-color: rgba(251,191,36,0.65); background: rgba(245,158,11,0.18); color: #fef3c7;
+}
+.diplo-overlay {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 80;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(9,14,22,0.78); backdrop-filter: blur(6px);
+}
+.diplo-overlay.hidden { display: none; }
+.diplo-card {
+  width: min(92vw, 350px); max-height: 82vh; overflow-y: auto;
+  padding: 16px; border-radius: 18px; background: #132030;
+  border: 1px solid rgba(255,255,255,0.18); color: #f8fafc;
+}
+.diplo-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 10px; margin-bottom: 7px; border-radius: 12px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+}
+.diplo-meta { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; font-weight: 700; }
+.diplo-sub { font-size: 10px; color: #94a3b8; font-weight: 600; display: block; margin-top: 2px; }
+.diplo-btn {
+  padding: 6px 10px; border-radius: 9px; border: 1px solid rgba(56,189,248,0.55);
+  background: rgba(14,165,233,0.22); color: #e0f2fe; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.diplo-btn.break { border-color: rgba(248,113,113,0.6); background: rgba(239,68,68,0.2); color: #fecaca; }
+.diplo-btn:disabled { opacity: 0.4; cursor: default; }
+.btn-relay-on { background: rgba(16,185,129,0.28) !important; border-color: rgba(52,211,153,0.7) !important; color: #d1fae5 !important; }
+
+
 .ad-btn { display:inline-flex; align-items:center; justify-content:center; gap:4px; border:1px solid rgba(251,191,36,0.55); background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(217,119,6,0.34)); color:#fef3c7; font-size:11px; font-weight:800; padding:5px 9px; border-radius:999px; cursor:pointer; white-space:nowrap; }
 .ad-btn:disabled { opacity:0.45; cursor:not-allowed; }
 .ad-btn-wide { width:100%; margin-top:8px; padding:11px 14px; font-size:13px; border-radius:12px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#111827; border:none; font-weight:800; cursor:pointer; }
@@ -464,6 +506,8 @@ canvas#world:active { cursor: grabbing; }
       </div>
     </div>
     <div class="hud-actions">
+      <button class="btn-mini" id="btn-relay" title="후방 자동 보급">보급 OFF</button>
+      <button class="btn-mini" id="btn-diplo" title="외교·불가침">🤝</button>
       <button class="btn-mini" id="btn-auto" title="자동 진군">자동</button>
       <button class="btn-mini active" id="btn-spd" title="배속">1×</button>
       <button class="btn-mini" id="btn-pause" title="일시정지">⏸</button>
@@ -549,6 +593,12 @@ canvas#world:active { cursor: grabbing; }
         <button class="pick-btn" data-start="egypt"><span class="pn">🇪🇬 나일 술탄국</span><span class="ps">공격+10% · 겨울약화 절반</span></button>
         <button class="pick-btn" data-start="aus_e"><span class="pn">🇦🇺 오세아니아 연방</span><span class="ps">해협속도+50% · 중립손실-28%</span></button>
       </div>
+      <div class="diff-row" id="diff-row">
+        <button class="diff-btn" data-diff="easy" type="button">쉬움</button>
+        <button class="diff-btn active" data-diff="normal" type="button">보통</button>
+        <button class="diff-btn" data-diff="hard" type="button">어려움</button>
+      </div>
+      <div class="ach-strip" id="ach-strip-start"></div>
       <button class="btn-primary" id="btn-start">세계 정복 시작</button>
       <button class="btn-secondary" id="btn-resume" style="display:none;">이전 게임 이어하기</button>
     </div>
@@ -564,9 +614,22 @@ canvas#world:active { cursor: grabbing; }
         <div class="res-box"><b id="res-battles">0</b><span>승리 교전</span></div>
         <div class="res-box"><b id="res-wins">1승</b><span>통산 승리</span></div>
       </div>
+      <div class="ach-strip" id="ach-strip-end"></div>
       <button class="ad-btn-wide" id="btn-ad-revive" style="display:none;margin-bottom:8px;">📺 광고 보고 부활하기 (영토 복구 +120G)</button>
       <button class="btn-primary" id="btn-restart">새로 시작하기</button>
     </div>
+  </div>
+</div>
+
+
+<div class="diplo-overlay hidden" id="diplo-overlay">
+  <div class="diplo-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <div style="font-size:15px;font-weight:800;" id="diplo-title">🤝 외교 · 불가침 조약</div>
+      <button class="btn-mini" id="diplo-close" type="button">✕</button>
+    </div>
+    <p style="font-size:11px;color:#94a3b8;margin:0 0 10px;line-height:1.4;" id="diplo-desc">120G로 특정 AI와 60초간 불가침 조약을 맺어 양면전쟁을 피할 수 있어요.</p>
+    <div id="diplo-list"></div>
   </div>
 </div>
 
@@ -963,6 +1026,11 @@ canvas#world:active { cursor: grabbing; }
 
   // ---- 파병 / 진군 ----
   function dispatchTroops(fromId, toId, ratio) {
+    const _toR = regionMap[toId], _frR = regionMap[fromId];
+    if (_frR && _toR && _frR.owner === 'player' && _toR.owner !== 'player' && (truces[_toR.owner] || 0) > 0) {
+      truces[_toR.owner] = 0;
+      showToast(lang === 'en' ? '⚠️ Truce broken!' : '⚠️ 불가침 조약을 파기했습니다!');
+    }
     const a = regionMap[fromId];
     const b = regionMap[toId];
     if (!a || !b || a.id === b.id) return false;
@@ -1086,7 +1154,7 @@ canvas#world:active { cursor: grabbing; }
     // 공격 또는 전선 보충
     const from = mine.sort((a, b) => b.troops - a.troops)[0];
     const adjs = from.adj.map(id => regionMap[id]);
-    const enemies = adjs.filter(r => r.owner !== fk);
+    const enemies = adjs.filter(r => r.owner !== fk && !(r.owner === 'player' && (truces[fk] || 0) > 0));
     if (enemies.length > 0) {
       // 가장 약한 적/중립 우선 공격
       enemies.sort((a, b) => (a.troops * (1 + (a.fort - 1) * 0.2)) - (b.troops * (1 + (b.fort - 1) * 0.2)));
@@ -1179,8 +1247,26 @@ canvas#world:active { cursor: grabbing; }
     }
 
     // AI & 자동진군
+    // 외교 불가침 타이머 차감
+    for (const tk in truces) {
+      if (truces[tk] > 0) {
+        truces[tk] = Math.max(0, truces[tk] - sdt);
+        if (truces[tk] === 0) {
+          showToast(lang === 'en' ? '⚔️ Truce expired!' : '⚔️ 불가침 조약이 만료되었습니다!');
+        }
+      }
+    }
+    // 후방 자동 보급 (내륙 영토 >= 기준 병력 시 가장 가까운 전선으로 50% 자동 이동)
+    if (relayThreshold > 0 && running) {
+      relayTimer += sdt;
+      if (relayTimer >= 2.0) {
+        relayTimer = 0;
+        runAutoRelay();
+      }
+    }
     aiTimer += sdt;
-    if (aiTimer >= 2.2) {
+    const _aiInt = difficulty === 'easy' ? 2.9 : difficulty === 'hard' ? 1.65 : 2.2;
+    if (aiTimer >= _aiInt) {
       aiTimer = 0;
       AI_KEYS.forEach(fk => { if (Math.random() < 0.72) runAIFor(fk); });
     }
@@ -1308,7 +1394,11 @@ canvas#world:active { cursor: grabbing; }
         if (prevBest === 0 || gameTime < prevBest) localStorage.setItem(SAVE_BEST_KEY, String(Math.round(gameTime)));
         localStorage.removeItem(SAVE_GAME_KEY);
       } catch (_) {}
-      document.getElementById('end-title').textContent = '👑 세계 통일 완료!';
+      document.getElementById('end-title').textContent = lang === 'en' ? '👑 World Unified!' : '👑 세계 통일 완료!';
+        unlockAch('first_win');
+        if (elapsed <= 600) unlockAch('speed_win');
+        if (difficulty === 'hard') unlockAch('hard_win');
+        try { const wn = JSON.parse(localStorage.getItem('wa_won_nations_v1') || '[]'); if (wn.indexOf(startPick) === -1) wn.push(startPick); localStorage.setItem('wa_won_nations_v1', JSON.stringify(wn)); if (wn.length >= 3) unlockAch('nations3'); } catch (_) {}
       document.getElementById('end-desc').textContent = '전세계 63개 영토가 당신의 깃발 아래 하나로 모였습니다!';
       document.getElementById('res-years').textContent = formatTime(gameTime);
       document.getElementById('res-battles').textContent = `${battleWins}회`;
@@ -1911,6 +2001,184 @@ canvas#world:active { cursor: grabbing; }
   const _bls = document.getElementById('btn-lang-start'); if (_bls) _bls.onclick = toggleLang;
   const _blh = document.getElementById('btn-lang-hud'); if (_blh) _blh.onclick = toggleLang;
   applyLang();
+
+
+  // =========================================================================
+  // v3.0: 난이도 · 업적 · AI 외교(불가침) · 후방 자동 보급 (BFS 최단 전선)
+  // =========================================================================
+  var DIFF_KEY = 'wa_diff_v1', ACH_KEY = 'wa_ach_v1', RELAY_KEY = 'wa_relay_v1';
+  var difficulty = 'normal';
+  var relayThreshold = 0; // 0 = OFF, 30 / 50 / 80
+  var relayTimer = 0, relayCount = 0;
+  var truces = {};
+  var achSet = {};
+  try {
+    const sd = localStorage.getItem(DIFF_KEY);
+    if (sd === 'easy' || sd === 'normal' || sd === 'hard') difficulty = sd;
+    const sr = Number(localStorage.getItem(RELAY_KEY));
+    if (sr === 30 || sr === 50 || sr === 80) relayThreshold = sr;
+    achSet = JSON.parse(localStorage.getItem(ACH_KEY) || '{}') || {};
+  } catch (_) {}
+
+  const ACH_LIST = [
+    { id: 'first_win', ko: '👑 첫 통일', en: '👑 First Win' },
+    { id: 'speed_win', ko: '⚡ 10년 내 정복', en: '⚡ Speed Run' },
+    { id: 'hard_win',  ko: '🔥 어려움 정복', en: '🔥 Hard Clear' },
+    { id: 'diplo',     ko: '🤝 외교의 달인', en: '🤝 Diplomat' },
+    { id: 'supply',    ko: '📦 보급 사령관', en: '📦 Supply Pro' },
+    { id: 'nations3',  ko: '🌍 3개국 제패', en: '🌍 3 Nations' }
+  ];
+  function unlockAch(id) {
+    if (achSet[id]) return;
+    achSet[id] = true;
+    try { localStorage.setItem(ACH_KEY, JSON.stringify(achSet)); } catch (_) {}
+    renderAchievements();
+    const item = ACH_LIST.find(a => a.id === id);
+    if (item) showToast((lang === 'en' ? '🏆 Achievement: ' : '🏆 업적 달성: ') + (lang === 'en' ? item.en : item.ko));
+  }
+  function renderAchievements() {
+    const htmlStr = ACH_LIST.map(a =>
+      '<span class="ach-chip' + (achSet[a.id] ? ' unlocked' : '') + '">' + (lang === 'en' ? a.en : a.ko) + '</span>'
+    ).join('');
+    const s1 = document.getElementById('ach-strip-start'); if (s1) s1.innerHTML = htmlStr;
+    const s2 = document.getElementById('ach-strip-end'); if (s2) s2.innerHTML = htmlStr;
+  }
+
+  // 난이도 버튼
+  function refreshDiffButtons() {
+    document.querySelectorAll('#diff-row .diff-btn').forEach(b => {
+      const k = b.getAttribute('data-diff');
+      b.classList.toggle('active', k === difficulty);
+      if (lang === 'en') b.textContent = k === 'easy' ? 'Easy' : k === 'hard' ? 'Hard' : 'Normal';
+      else b.textContent = k === 'easy' ? '쉬움' : k === 'hard' ? '어려움' : '보통';
+    });
+  }
+  document.querySelectorAll('#diff-row .diff-btn').forEach(b => {
+    b.onclick = () => {
+      difficulty = b.getAttribute('data-diff');
+      try { localStorage.setItem(DIFF_KEY, difficulty); } catch (_) {}
+      refreshDiffButtons();
+    };
+  });
+
+  // 후방 자동 보급: 내륙(인접한 적/중립 없음) 영토에서 가장 가까운 전선으로 1홉씩 50% 자동 수송
+  function runAutoRelay() {
+    const frontline = new Set();
+    const dist = {};
+    const q = [];
+    for (let i = 0; i < regions.length; i++) {
+      const r = regions[i];
+      if (r.owner !== 'player') continue;
+      const hasFront = r.adj.some(nid => regionMap[nid] && regionMap[nid].owner !== 'player');
+      if (hasFront) { frontline.add(r.id); dist[r.id] = 0; q.push(r.id); }
+    }
+    if (q.length === 0) return;
+    let qi = 0;
+    while (qi < q.length) {
+      const cid = q[qi++], cd = dist[cid];
+      const cur = regionMap[cid];
+      for (let j = 0; j < cur.adj.length; j++) {
+        const nid = cur.adj[j];
+        const nr = regionMap[nid];
+        if (!nr || nr.owner !== 'player') continue;
+        if (dist[nid] === undefined) { dist[nid] = cd + 1; q.push(nid); }
+      }
+    }
+    let sent = 0;
+    for (let i = 0; i < regions.length; i++) {
+      const r = regions[i];
+      if (r.owner !== 'player' || frontline.has(r.id)) continue;
+      if (r.troops < relayThreshold || r.troops < 4) continue;
+      const md = dist[r.id];
+      if (md === undefined || md <= 0) continue;
+      const nextStep = r.adj.filter(nid => regionMap[nid] && regionMap[nid].owner === 'player' && dist[nid] === md - 1);
+      if (nextStep.length > 0) {
+        nextStep.sort((a, b) => regionMap[a].troops - regionMap[b].troops);
+        dispatchTroops(r.id, nextStep[0], 0.5);
+        sent++;
+        if (sent >= 6) break;
+      }
+    }
+    if (sent > 0) {
+      relayCount += sent;
+      if (relayCount >= 10) unlockAch('supply');
+    }
+  }
+  function refreshRelayBtn() {
+    const b = document.getElementById('btn-relay'); if (!b) return;
+    b.classList.toggle('btn-relay-on', relayThreshold > 0);
+    if (lang === 'en') b.textContent = relayThreshold > 0 ? 'Supply ' + relayThreshold : 'Supply OFF';
+    else b.textContent = relayThreshold > 0 ? '보급 ' + relayThreshold : '보급 OFF';
+  }
+  const btnRelay = document.getElementById('btn-relay');
+  if (btnRelay) btnRelay.onclick = () => {
+    relayThreshold = relayThreshold === 0 ? 30 : relayThreshold === 30 ? 50 : relayThreshold === 50 ? 80 : 0;
+    try { localStorage.setItem(RELAY_KEY, String(relayThreshold)); } catch (_) {}
+    refreshRelayBtn();
+    showToast(relayThreshold > 0
+      ? (lang === 'en' ? '📦 Auto-Supply ON (' + relayThreshold + '+ → Front)' : '📦 후방 자동 보급 ON (' + relayThreshold + '명 이상 → 전선)')
+      : (lang === 'en' ? '📦 Auto-Supply OFF' : '📦 후방 자동 보급 OFF'));
+  };
+
+  // 외교·불가침 조약 모달
+  const AI_IDS = ['red', 'orange', 'green', 'purple', 'gold'];
+  function renderDiploModal() {
+    const dt = document.getElementById('diplo-title');
+    const dd = document.getElementById('diplo-desc');
+    if (dt) dt.textContent = lang === 'en' ? '🤝 Diplomacy · Truce' : '🤝 외교 · 불가침 조약';
+    if (dd) dd.textContent = lang === 'en'
+      ? 'Pay 120G for a 60s non-aggression truce with an AI empire to avoid two-front wars.'
+      : '120G로 특정 AI와 60초간 불가침 조약을 맺어 양면전쟁을 피할 수 있어요.';
+    const list = document.getElementById('diplo-list'); if (!list) return;
+    let out = '';
+    for (let i = 0; i < AI_IDS.length; i++) {
+      const fk = AI_IDS[i];
+      const cnt = regions.filter(r => r.owner === fk).length;
+      if (cnt === 0) continue;
+      const f = FACTIONS[fk];
+      const trLeft = Math.ceil(truces[fk] || 0);
+      const statusTxt = trLeft > 0
+        ? (lang === 'en' ? 'Truce ' + trLeft + 's left' : '불가침 ' + trLeft + '초 남음')
+        : (lang === 'en' ? 'At War' : '전쟁 중');
+      out += '<div class="diplo-row">'
+        + '<div class="diplo-meta"><span style="width:12px;height:12px;border-radius:3px;background:' + f.color + ';border:1px solid #fff;flex-shrink:0;"></span>'
+        + '<div>' + f.name + '<span class="diplo-sub">' + cnt + (lang === 'en' ? ' regions · ' : '개 영토 · ') + statusTxt + '</span></div></div>'
+        + (trLeft > 0
+          ? '<button class="diplo-btn break" data-diplo="' + fk + '" data-act="break">' + (lang === 'en' ? 'Break' : '파기') + '</button>'
+          : '<button class="diplo-btn" data-diplo="' + fk + '" data-act="sign"' + (playerGold < 120 ? ' disabled' : '') + '>' + (lang === 'en' ? 'Truce 120G' : '불가침 120G') + '</button>')
+        + '</div>';
+    }
+    if (!out) out = '<p style="font-size:12px;color:#94a3b8;text-align:center;">' + (lang === 'en' ? 'No rival empires remaining.' : '남은 AI 제국이 없습니다.') + '</p>';
+    list.innerHTML = out;
+    list.querySelectorAll('button[data-diplo]').forEach(btn => {
+      btn.onclick = () => {
+        const fk = btn.getAttribute('data-diplo');
+        const act = btn.getAttribute('data-act');
+        if (act === 'sign' && playerGold >= 120) {
+          playerGold -= 120;
+          truces[fk] = 60;
+          unlockAch('diplo');
+          showToast(lang === 'en' ? '🤝 60s Truce signed!' : '🤝 ' + FACTIONS[fk].name + '와 60초 불가침 체결!');
+          updateHUD();
+        } else if (act === 'break') {
+          truces[fk] = 0;
+          showToast(lang === 'en' ? '⚠️ Truce broken!' : '⚠️ 불가침 조약을 파기했습니다.');
+        }
+        renderDiploModal();
+      };
+    });
+  }
+  const btnDiplo = document.getElementById('btn-diplo');
+  if (btnDiplo) btnDiplo.onclick = () => { renderDiploModal(); document.getElementById('diplo-overlay').classList.remove('hidden'); };
+  const btnDiploClose = document.getElementById('diplo-close');
+  if (btnDiploClose) btnDiploClose.onclick = () => { document.getElementById('diplo-overlay').classList.add('hidden'); };
+
+  // 언어 전환 시 v3.0 요소도 즉시 동기화
+  const _origApplyLang = applyLang;
+  applyLang = function() { _origApplyLang(); refreshDiffButtons(); refreshRelayBtn(); renderAchievements(); };
+  refreshDiffButtons();
+  refreshRelayBtn();
+  renderAchievements();
 
 
   const AD_CONFIG = { provider:'demo', adsenseClient:'ca-pub-9659648134896616', adsenseChannel:'', testMode:true };
