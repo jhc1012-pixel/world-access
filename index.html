@@ -1163,9 +1163,33 @@ canvas#world:active { cursor: grabbing; }
         dispatchTroops(from.id, target.id, from.troops > 55 ? 0.65 : 0.55);
       }
     } else if (from.troops > 28) {
-      // 후방 → 전선 가까운 아군에게 보충
-      const front = adjs.find(n => n.adj.some(x => regionMap[x].owner !== fk)) || adjs[Math.floor(Math.random() * adjs.length)];
-      if (front) dispatchTroops(from.id, front.id, 0.55);
+      // 후방 → BFS 최단 거리로 가장 가까운 전선 아군에게 보충 (인접 핑퐁 방지)
+      const dist = {}; const q = [];
+      for (let i = 0; i < regions.length; i++) {
+        const rr = regions[i];
+        if (rr.owner === fk && rr.adj.some(x => regionMap[x] && regionMap[x].owner !== fk)) {
+          dist[rr.id] = 0; q.push(rr.id);
+        }
+      }
+      let qi = 0;
+      while (qi < q.length) {
+        const cid = q[qi++], cd = dist[cid];
+        const cur = regionMap[cid];
+        for (let j = 0; j < cur.adj.length; j++) {
+          const nid = cur.adj[j];
+          if (regionMap[nid] && regionMap[nid].owner === fk && dist[nid] === undefined) {
+            dist[nid] = cd + 1; q.push(nid);
+          }
+        }
+      }
+      const myD = dist[from.id];
+      if (myD !== undefined && myD > 0) {
+        const nexts = adjs.filter(n => n.owner === fk && dist[n.id] === myD - 1);
+        if (nexts.length > 0) {
+          nexts.sort((a, b) => a.troops - b.troops);
+          dispatchTroops(from.id, nexts[0].id, 0.55);
+        }
+      }
     }
   }
 
@@ -2088,11 +2112,13 @@ canvas#world:active { cursor: grabbing; }
       const r = regions[i];
       if (r.owner !== 'player' || frontline.has(r.id)) continue;
       if (r.troops < relayThreshold || r.troops < 4) continue;
+      if (r._lastRelay && (elapsed - r._lastRelay) < 3.5) continue;
       const md = dist[r.id];
       if (md === undefined || md <= 0) continue;
       const nextStep = r.adj.filter(nid => regionMap[nid] && regionMap[nid].owner === 'player' && dist[nid] === md - 1);
       if (nextStep.length > 0) {
         nextStep.sort((a, b) => regionMap[a].troops - regionMap[b].troops);
+        r._lastRelay = elapsed;
         dispatchTroops(r.id, nextStep[0], 0.5);
         sent++;
         if (sent >= 6) break;
