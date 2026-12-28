@@ -204,15 +204,19 @@ canvas#world:active { cursor: grabbing; }
 }
 .sel-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   margin-bottom: 8px;
 }
 .sel-title {
   display: flex; align-items: center; gap: 7px;
   font-size: 14px; font-weight: 800;
+  width: 100%;
   min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .faction-chip {
   width: 12px; height: 12px; border-radius: 3px;
@@ -221,7 +225,9 @@ canvas#world:active { cursor: grabbing; }
 }
 .sel-sub {
   font-size: 11px; color: var(--muted);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.35;
+  width: 100%;
 }
 .ratio-row {
   display: grid;
@@ -246,8 +252,8 @@ canvas#world:active { cursor: grabbing; }
 }
 .upg-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
   margin-top: 7px;
 }
 .btn-upg {
@@ -256,7 +262,7 @@ canvas#world:active { cursor: grabbing; }
   border: 1.5px solid var(--panel-line);
   background: rgba(255,255,255,0.08);
   color: var(--text);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   display: flex;
   flex-direction: column;
@@ -265,6 +271,7 @@ canvas#world:active { cursor: grabbing; }
   gap: 2px;
   padding: 4px 2px;
   cursor: pointer;
+  white-space: nowrap;
 }
 .btn-upg:active { transform: scale(0.95); }
 .btn-upg:disabled { opacity: 0.4; cursor: default; }
@@ -1641,12 +1648,58 @@ canvas#world:active { cursor: grabbing; }
     beep(420, 0.03, 'triangle', 0.025);
   }
 
+  // ---- 두 손가락 핀치 확대/축소 + 단일 포인터 드래그/탭 ----
+  let isPinch = false;
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+  let pinchMidWorld = { x: 0, y: 0 };
+  const activeTouches = new Map();
+
+  function getTouchDistAndMid() {
+    const pts = Array.from(activeTouches.values());
+    const dx = pts[1].x - pts[0].x;
+    const dy = pts[1].y - pts[0].y;
+    return {
+      dist: Math.max(10, Math.hypot(dx, dy)),
+      mx: (pts[0].x + pts[1].x) * 0.5,
+      my: (pts[0].y + pts[1].y) * 0.5
+    };
+  }
+
   canvas.addEventListener('pointerdown', e => {
-    isDrag = true; dragMoved = false;
-    dragStart = { x: e.clientX, y: e.clientY };
-    camStart = { x: cam.x, y: cam.y };
+    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouches.size === 2) {
+      isPinch = true;
+      isDrag = false;
+      dragMoved = true;
+      const dm = getTouchDistAndMid();
+      pinchStartDist = dm.dist;
+      pinchStartScale = cam.scale;
+      pinchMidWorld = {
+        x: cam.x + (dm.mx - viewW * 0.5) / cam.scale,
+        y: cam.y + (dm.my - viewH * 0.5) / cam.scale
+      };
+      return;
+    }
+    if (activeTouches.size === 1) {
+      isPinch = false;
+      isDrag = true; dragMoved = false;
+      dragStart = { x: e.clientX, y: e.clientY };
+      camStart = { x: cam.x, y: cam.y };
+    }
   });
   window.addEventListener('pointermove', e => {
+    if (activeTouches.has(e.pointerId)) {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (isPinch && activeTouches.size >= 2) {
+      const dm = getTouchDistAndMid();
+      const nextScale = Math.max(0.45, Math.min(2.6, pinchStartScale * (dm.dist / pinchStartDist)));
+      cam.scale = nextScale;
+      cam.x = pinchMidWorld.x - (dm.mx - viewW * 0.5) / nextScale;
+      cam.y = pinchMidWorld.y - (dm.my - viewH * 0.5) / nextScale;
+      return;
+    }
     if (!isDrag) return;
     const dx = e.clientX - dragStart.x;
     const dy = e.clientY - dragStart.y;
@@ -1656,15 +1709,25 @@ canvas#world:active { cursor: grabbing; }
       cam.y = camStart.y - dy / cam.scale;
     }
   });
-  window.addEventListener('pointerup', e => {
-    if (!isDrag) return;
-    isDrag = false;
-    if (!dragMoved) handleTap(e.clientX, e.clientY);
-  });
+  function endPointer(e) {
+    activeTouches.delete(e.pointerId);
+    if (activeTouches.size < 2) isPinch = false;
+    if (isDrag && activeTouches.size === 0) {
+      isDrag = false;
+      if (!dragMoved) handleTap(e.clientX, e.clientY);
+    }
+  }
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
+    const wx = cam.x + (e.clientX - viewW * 0.5) / cam.scale;
+    const wy = cam.y + (e.clientY - viewH * 0.5) / cam.scale;
     const factor = e.deltaY > 0 ? 0.9 : 1.1;
-    cam.scale = Math.max(0.45, Math.min(2.2, cam.scale * factor));
+    const nextScale = Math.max(0.45, Math.min(2.6, cam.scale * factor));
+    cam.scale = nextScale;
+    cam.x = wx - (e.clientX - viewW * 0.5) / nextScale;
+    cam.y = wy - (e.clientY - viewH * 0.5) / nextScale;
   }, { passive: false });
 
   // ---- 버튼 바인딩 ----
