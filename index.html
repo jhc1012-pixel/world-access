@@ -487,6 +487,7 @@ canvas#world:active { cursor: grabbing; }
       <button class="btn-mini active" id="btn-spd" title="배속">1×</button>
       <button class="btn-mini" id="btn-pause" title="일시정지">⏸</button>
       <button class="btn-mini" id="btn-sound" title="효과음">🔊</button>
+      <button class="lang-toggle" id="btn-lang-hud" type="button" title="Language">EN</button>
       <button class="btn-mini" id="btn-menu" title="메뉴">≡</button>
     </div>
   </div>
@@ -1465,25 +1466,25 @@ canvas#world:active { cursor: grabbing; }
       ctx.font = 'bold 12px "Galmuri11", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const nw = Math.max(22, ctx.measureText(numStr).width + 8);
+      const nw = Math.max(20, ctx.measureText(numStr).width + 7);
       ctx.fillStyle = f.color;
-      drawRoundRect(cx - nw / 2, cy + 4, nw, 17, 6);
+      drawRoundRect(cx - nw / 2, cy + 2, nw, 15, 5);
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(numStr, cx, cy + 13);
+      ctx.fillText(numStr, cx, cy + 10);
 
       // 지역 이름
-      ctx.font = 'bold 10px "Pretendard", sans-serif';
-      ctx.strokeStyle = 'rgba(15,23,42,0.85)';
-      ctx.lineWidth = 3;
+      ctx.font = 'bold 9px "Pretendard", sans-serif';
+      ctx.strokeStyle = 'rgba(15,23,42,0.88)';
+      ctx.lineWidth = 2.6;
       const lbl = (r.kind && REGION_KIND_ICON[r.kind] ? REGION_KIND_ICON[r.kind] : '') + r.name;
       ctx.font = 'bold 9px "Pretendard", sans-serif';
-      ctx.strokeText(lbl, cx, cy + 27);
+      ctx.strokeText(lbl, cx, cy + 24);
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText(lbl, cx, cy + 27);
+      ctx.fillText(lbl, cx, cy + 24);
     });
 
     // 진군하는 병사 떼 (9만 에이커 느낌의 바글바글 도트 부대!)
@@ -1575,10 +1576,10 @@ canvas#world:active { cursor: grabbing; }
     empty.style.display = 'none'; sel.style.display = 'block';
     document.getElementById('sel-chip').style.background = f.color;
     document.getElementById('sel-name').textContent = `${r.name} · ${CONTINENTS[r.cont].name}`;
+    const isMine = r.owner === 'player';
     const kLabel = r.kind === 'cap' ? ' · ★수도' : r.kind === 'farm' ? ' · 🌾곡창' : r.kind === 'fort' ? ' · 🛡요새' : r.kind === 'port' ? ' · ⚓항구' : '';
     document.getElementById('sel-info').textContent = `${f.name} · 병력 ${Math.floor(r.troops)}${kLabel}${isMine ? ' · ' + activeTrait.badge : ''}`;
 
-    const isMine = r.owner === 'player';
     document.getElementById('ratio-row').style.display = isMine ? 'grid' : 'none';
     document.getElementById('upg-row').style.display = isMine ? 'grid' : 'none';
 
