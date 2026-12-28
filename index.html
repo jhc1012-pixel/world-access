@@ -427,7 +427,7 @@ canvas#world:active { cursor: grabbing; }
 }
 .ad-btn-wide:disabled { opacity: 0.5; cursor: not-allowed; }
 .ad-overlay {
-  position: fixed; inset: 0; z-index: 90;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90;
   display: flex; align-items: center; justify-content: center;
   background: rgba(9, 14, 22, 0.88); backdrop-filter: blur(8px);
 }
@@ -532,7 +532,7 @@ canvas#world:active { cursor: grabbing; }
   <div class="overlay" id="start-overlay">
     <div class="modal">
       <h1>월드 에이커</h1>
-      <p class="desc">사계절이 흐르는 전세계 29개 영토에서 펼쳐지는 실시간 영지 쟁탈전! 병력을 모아 진군시키고, 도로 위에서 충돌하며, 6개 대륙을 모두 정복하세요.</p>
+      <p class="desc">사계절이 흐르는 전세계 <b>63개 세분화 영토</b>와 <b>6개 국가별 고유 특성</b>! 도로 위에서 충돌하고 6개 대륙을 모두 제패하세요.</p>
       <div class="season-preview">
         <div class="sp-box" style="background:#86c26f;">봄 · 성장+</div>
         <div class="sp-box" style="background:#5db068;">여름 · 교역+</div>
@@ -542,12 +542,12 @@ canvas#world:active { cursor: grabbing; }
       <div class="record-line" id="record-line">최고 기록: 아직 없음</div>
       <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:7px;">출발 거점 선택</div>
       <div class="start-grid" id="start-grid">
-        <button class="pick-btn active" data-start="korea"><span class="pn">🇰🇷 동아시아 (한국)</span><span class="ps">균형형 · 해협 방어</span></button>
-        <button class="pick-btn" data-start="west_eu"><span class="pn">🇪🇺 서유럽</span><span class="ps">고수익 · 사방 교전</span></button>
-        <button class="pick-btn" data-start="us_east"><span class="pn">🇺🇸 북미 동부</span><span class="ps">확장형 · 대서양 길목</span></button>
-        <button class="pick-btn" data-start="brazil"><span class="pn">🇧🇷 남미 (브라질)</span><span class="ps">안정형 · 남미 제패</span></button>
-        <button class="pick-btn" data-start="egypt"><span class="pn">🇪🇬 이집트</span><span class="ps">전략형 · 3대륙 교차</span></button>
-        <button class="pick-btn" data-start="australia"><span class="pn">🇦🇺 오세아니아 (호주)</span><span class="ps">후반형 · 안전한 출발</span></button>
+        <button class="pick-btn active" data-start="skorea"><span class="pn">🇰🇷 대한민국 제국</span><span class="ps">방어+20% · 업글 -15%</span></button>
+        <button class="pick-btn" data-start="france"><span class="pn">🇪🇺 유럽 연합</span><span class="ps">세금+25% · 가을+15%</span></button>
+        <button class="pick-btn" data-start="us_ne"><span class="pn">🇺🇸 북미 연방</span><span class="ps">보충+20% · 진군속도+20%</span></button>
+        <button class="pick-btn" data-start="brz_s"><span class="pn">🇧🇷 남미 동맹</span><span class="ps">봄·여름성장+25% · 약탈+15G</span></button>
+        <button class="pick-btn" data-start="egypt"><span class="pn">🇪🇬 나일 술탄국</span><span class="ps">공격+18% · 겨울약화 절반</span></button>
+        <button class="pick-btn" data-start="aus_e"><span class="pn">🇦🇺 오세아니아 연방</span><span class="ps">해협속도+35% · 중립손실-20%</span></button>
       </div>
       <button class="btn-primary" id="btn-start">세계 정복 시작</button>
       <button class="btn-secondary" id="btn-resume" style="display:none;">이전 게임 이어하기</button>
@@ -558,7 +558,7 @@ canvas#world:active { cursor: grabbing; }
   <div class="overlay hidden" id="end-overlay">
     <div class="modal">
       <h1 id="end-title">세계 통일 완료!</h1>
-      <p class="desc" id="end-desc">전세계 29개 영토가 당신의 깃발 아래 모였습니다.</p>
+      <p class="desc" id="end-desc">전세계 63개 영토가 당신의 깃발 아래 모였습니다.</p>
       <div class="res-grid">
         <div class="res-box"><b id="res-years">1년</b><span>소요 기간</span></div>
         <div class="res-box"><b id="res-battles">0</b><span>승리 교전</span></div>
@@ -626,59 +626,94 @@ canvas#world:active { cursor: grabbing; }
   };
   const AI_KEYS = ['red', 'orange', 'green', 'purple', 'gold'];
 
+  // ---- 국가(세력)별 고유 특성 ----
+  const NATION_TRAITS = {
+    skorea: { name: '대한민국 제국', badge: '방어+20% · 업글 -15%', def: 1.20, atk: 1.0, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 0.85, winterPen: 1.0, seaSpd: 1.0, landSpd: 1.0, loot: 0, neutLoss: 1.0 },
+    france: { name: '유럽 연합', badge: '세금+25% · 가을+15%', def: 1.0, atk: 1.0, grow: 1.0, gold: 1.25, autumnGold: 0.15, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.0, landSpd: 1.0, loot: 0, neutLoss: 1.0 },
+    us_ne:  { name: '북미 연방', badge: '보충+20% · 진군속도+20%', def: 1.0, atk: 1.0, grow: 1.20, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.15, landSpd: 1.20, loot: 0, neutLoss: 1.0 },
+    brz_s:  { name: '남미 동맹', badge: '봄·여름성장+25% · 약탈+15G', def: 1.0, atk: 1.0, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.25, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.0, landSpd: 1.0, loot: 15, neutLoss: 1.0 },
+    egypt:  { name: '나일 술탄국', badge: '공격+18% · 겨울약화 절반', def: 1.0, atk: 1.18, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 0.5, seaSpd: 1.0, landSpd: 1.0, loot: 0, neutLoss: 1.0 },
+    aus_e:  { name: '오세아니아 연방', badge: '해협속도+35% · 중립손실-20%', def: 1.0, atk: 1.0, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.35, landSpd: 1.0, loot: 0, neutLoss: 0.80 }
+  };
+  let activeTrait = NATION_TRAITS.skorea;
+  const REGION_KIND_ICON = { cap: '★', farm: '🌾', fort: '🛡', port: '⚓' };
+
   // ---- 대륙 보너스 ----
   const CONTINENTS = {
-    na: { name: '북아메리카', bonus: 6, color: '#f97316' },
-    sa: { name: '남아메리카', bonus: 5, color: '#eab308' },
-    eu: { name: '유럽', bonus: 7, color: '#22c55e' },
-    af: { name: '아프리카', bonus: 6, color: '#a855f7' },
-    as: { name: '아시아', bonus: 10, color: '#ef4444' },
-    oc: { name: '오세아니아', bonus: 4, color: '#06b6d4' }
+    na: { name: '북아메리카', bonus: 9, color: '#f97316' },
+    sa: { name: '남아메리카', bonus: 8, color: '#eab308' },
+    eu: { name: '유럽', bonus: 10, color: '#22c55e' },
+    af: { name: '아프리카', bonus: 8, color: '#a855f7' },
+    as: { name: '아시아', bonus: 16, color: '#ef4444' },
+    oc: { name: '오세아니아', bonus: 5, color: '#06b6d4' }
   };
 
   // ---- 전세계 29개 지역 (월드 좌표 1200 × 640) ----
   const WORLD_W = 1200, WORLD_H = 640;
   const REGION_DEFS = [
-    // 북미 (5)
-    { id: 'alaska', name: '알래스카', cont: 'na', x: 108, y: 122, poly: [[52,115],[125,86],[168,100],[158,158],[108,164],[64,150]], adj: ['canada','siberia'], sea: ['siberia'] },
-    { id: 'canada', name: '캐나다', cont: 'na', x: 245, y: 132, poly: [[168,100],[285,84],[362,118],[346,178],[215,180],[158,158]], adj: ['alaska','us_west','us_east','nordic'], sea: ['nordic'] },
-    { id: 'us_west', name: '북미 서부', cont: 'na', x: 196, y: 222, poly: [[148,180],[238,180],[246,272],[178,274],[136,232]], adj: ['canada','us_east','mexico'] },
-    { id: 'us_east', name: '북미 동부', cont: 'na', x: 300, y: 226, poly: [[238,180],[346,178],[365,222],[320,276],[246,272]], adj: ['canada','us_west','mexico','west_eu','colombia'], sea: ['west_eu','colombia'] },
-    { id: 'mexico', name: '멕시코', cont: 'na', x: 222, y: 318, poly: [[178,274],[264,274],[298,332],[258,368],[194,344]], adj: ['us_west','us_east','colombia'] },
-
-    // 남미 (4)
-    { id: 'colombia', name: '콜롬비아', cont: 'sa', x: 312, y: 386, poly: [[266,356],[344,346],[372,402],[328,434],[278,414]], adj: ['mexico','brazil','peru','us_east'], sea: ['us_east'] },
-    { id: 'peru', name: '페루', cont: 'sa', x: 302, y: 468, poly: [[278,414],[332,432],[340,510],[290,512],[270,464]], adj: ['colombia','brazil','argentina'] },
-    { id: 'brazil', name: '브라질', cont: 'sa', x: 388, y: 446, poly: [[344,358],[436,386],[458,450],[410,512],[340,492],[332,432]], adj: ['colombia','peru','argentina','w_africa'], sea: ['w_africa'] },
-    { id: 'argentina', name: '아르헨티나', cont: 'sa', x: 350, y: 556, poly: [[304,512],[402,512],[386,600],[328,608],[306,560]], adj: ['peru','brazil'] },
-
-    // 유럽 (5)
-    { id: 'uk', name: '영국', cont: 'eu', x: 510, y: 156, poly: [[488,136],[526,126],[534,174],[496,184]], adj: ['west_eu','nordic'], sea: ['west_eu','nordic'] },
-    { id: 'nordic', name: '북유럽', cont: 'eu', x: 604, y: 108, poly: [[550,82],[648,74],[660,136],[586,154],[548,126]], adj: ['canada','uk','east_eu','russia'], sea: ['canada','uk'] },
-    { id: 'west_eu', name: '서유럽', cont: 'eu', x: 546, y: 214, poly: [[504,190],[584,180],[596,246],[522,256],[492,226]], adj: ['us_east','uk','med','east_eu'], sea: ['us_east','uk'] },
-    { id: 'med', name: '지중해', cont: 'eu', x: 586, y: 274, poly: [[528,256],[628,248],[642,292],[556,302]], adj: ['west_eu','east_eu','egypt','w_africa'], sea: ['egypt','w_africa'] },
-    { id: 'east_eu', name: '동유럽', cont: 'eu', x: 648, y: 204, poly: [[592,158],[688,152],[706,244],[628,250],[594,218]], adj: ['nordic','west_eu','med','russia','c_asia'] },
-
-    // 아프리카 (4)
-    { id: 'w_africa', name: '서아프리카', cont: 'af', x: 542, y: 368, poly: [[484,322],[594,322],[602,422],[506,422],[476,374]], adj: ['brazil','med','egypt','e_africa','s_africa'], sea: ['brazil','med'] },
-    { id: 'egypt', name: '이집트', cont: 'af', x: 650, y: 344, poly: [[596,310],[706,304],[714,386],[604,394]], adj: ['med','w_africa','e_africa','c_asia','india'], sea: ['med'] },
-    { id: 'e_africa', name: '동아프리카', cont: 'af', x: 682, y: 446, poly: [[614,394],[730,396],[722,506],[630,498]], adj: ['w_africa','egypt','s_africa','india'], sea: ['india'] },
-    { id: 's_africa', name: '남아프리카', cont: 'af', x: 626, y: 544, poly: [[574,492],[686,496],[668,596],[586,592]], adj: ['w_africa','e_africa'] },
-
-    // 아시아 (8)
-    { id: 'russia', name: '러시아', cont: 'as', x: 772, y: 120, poly: [[662,74],[874,66],[892,162],[706,170],[668,144]], adj: ['nordic','east_eu','c_asia','siberia','china'] },
-    { id: 'siberia', name: '시베리아', cont: 'as', x: 966, y: 118, poly: [[880,68],[1088,78],[1108,162],[900,168]], adj: ['russia','china','korea','alaska'], sea: ['alaska'] },
-    { id: 'c_asia', name: '중앙아시아', cont: 'as', x: 778, y: 224, poly: [[706,172],[846,170],[852,272],[722,282]], adj: ['east_eu','russia','egypt','india','china'] },
-    { id: 'india', name: '인도', cont: 'as', x: 822, y: 344, poly: [[746,286],[872,284],[878,396],[808,420],[756,356]], adj: ['egypt','e_africa','c_asia','china','se_asia'], sea: ['e_africa'] },
-    { id: 'china', name: '중국', cont: 'as', x: 924, y: 254, poly: [[852,172],[996,174],[1004,312],[872,306]], adj: ['russia','siberia','c_asia','india','korea','se_asia'] },
-    { id: 'korea', name: '한국', cont: 'as', x: 1030, y: 244, poly: [[1008,210],[1052,210],[1058,278],[1012,282]], adj: ['siberia','china','japan'], sea: ['japan'] },
-    { id: 'japan', name: '일본', cont: 'as', x: 1102, y: 266, poly: [[1082,212],[1124,224],[1120,308],[1078,300]], adj: ['korea','se_asia','indonesia'], sea: ['korea','se_asia','indonesia'] },
-    { id: 'se_asia', name: '동남아시아', cont: 'as', x: 954, y: 368, poly: [[884,314],[1002,318],[1012,418],[916,424]], adj: ['india','china','japan','indonesia'], sea: ['japan','indonesia'] },
-
-    // 오세아니아 (3)
-    { id: 'indonesia', name: '인도네시아', cont: 'oc', x: 1028, y: 454, poly: [[936,438],[1088,434],[1110,478],[952,482]], adj: ['se_asia','japan','australia'], sea: ['se_asia','japan','australia'] },
-    { id: 'australia', name: '호주', cont: 'oc', x: 1022, y: 540, poly: [[944,496],[1092,494],[1110,584],[960,592]], adj: ['indonesia','nz'], sea: ['indonesia','nz'] },
-    { id: 'nz', name: '뉴질랜드', cont: 'oc', x: 1144, y: 572, poly: [[1124,540],[1164,548],[1158,606],[1120,602]], adj: ['australia'], sea: ['australia'] }
+    { id: 'alaska', name: '알래스카', cont: 'na', x: 96, y: 114, poly: [[46, 108], [122, 82], [152, 96], [144, 154], [94, 158], [58, 144]], adj: ["can_w", "sib_e"], sea: ["sib_e"], kind: 'fort' },
+    { id: 'can_w', name: '캐나다 서부', cont: 'na', x: 194, y: 126, poly: [[152, 96], [244, 86], [248, 168], [144, 158]], adj: ["alaska", "can_e", "us_mw", "us_nw"], sea: [], kind: '' },
+    { id: 'can_e', name: '캐나다 동부', cont: 'na', x: 298, y: 128, poly: [[244, 86], [352, 102], [364, 166], [248, 168]], adj: ["can_w", "nordic", "us_mw", "us_ne"], sea: ["nordic"], kind: 'port' },
+    { id: 'us_nw', name: '미 서부', cont: 'na', x: 172, y: 208, poly: [[144, 168], [214, 168], [210, 256], [140, 242]], adj: ["can_w", "us_mw", "us_sw"], sea: [], kind: '' },
+    { id: 'us_mw', name: '미 중부', cont: 'na', x: 248, y: 210, poly: [[214, 168], [284, 168], [284, 258], [210, 256]], adj: ["can_e", "can_w", "us_ne", "us_nw", "us_se", "us_sw"], sea: [], kind: 'farm' },
+    { id: 'us_ne', name: '미 동부', cont: 'na', x: 322, y: 206, poly: [[284, 168], [362, 174], [356, 242], [284, 244]], adj: ["can_e", "france", "uk", "us_mw", "us_se"], sea: ["france", "uk"], kind: 'cap' },
+    { id: 'us_sw', name: '캘리포니아', cont: 'na', x: 184, y: 276, poly: [[144, 244], [232, 256], [230, 308], [168, 292]], adj: ["mexico", "us_mw", "us_nw"], sea: [], kind: 'port' },
+    { id: 'us_se', name: '미 남부', cont: 'na', x: 284, y: 272, poly: [[232, 256], [336, 244], [330, 300], [230, 306]], adj: ["carib", "mexico", "us_mw", "us_ne"], sea: ["carib"], kind: '' },
+    { id: 'mexico', name: '멕시코', cont: 'na', x: 224, y: 336, poly: [[174, 296], [262, 306], [286, 360], [246, 380], [194, 354]], adj: ["carib", "colombia", "us_se", "us_sw"], sea: [], kind: '' },
+    { id: 'carib', name: '카리브', cont: 'sa', x: 328, y: 336, poly: [[294, 316], [362, 318], [360, 350], [298, 348]], adj: ["colombia", "mexico", "us_se", "venez"], sea: ["colombia", "us_se", "venez"], kind: 'port' },
+    { id: 'colombia', name: '콜롬비아', cont: 'sa', x: 292, y: 392, poly: [[262, 366], [324, 358], [332, 422], [270, 418]], adj: ["brz_n", "carib", "mexico", "peru", "venez"], sea: ["carib"], kind: '' },
+    { id: 'venez', name: '베네수엘라', cont: 'sa', x: 358, y: 386, poly: [[324, 358], [396, 366], [388, 414], [332, 418]], adj: ["brz_n", "carib", "colombia"], sea: ["carib"], kind: '' },
+    { id: 'peru', name: '페루', cont: 'sa', x: 292, y: 464, poly: [[268, 422], [326, 422], [328, 504], [274, 498]], adj: ["argentina", "brz_n", "brz_s", "chile", "colombia"], sea: [], kind: 'fort' },
+    { id: 'brz_n', name: '브라질 북부', cont: 'sa', x: 382, y: 434, poly: [[332, 418], [436, 408], [448, 464], [332, 470]], adj: ["brz_s", "colombia", "peru", "venez", "w_afr"], sea: ["w_afr"], kind: 'farm' },
+    { id: 'brz_s', name: '브라질 남부', cont: 'sa', x: 402, y: 500, poly: [[332, 470], [448, 464], [432, 538], [352, 532]], adj: ["argentina", "brz_n", "peru"], sea: [], kind: 'cap' },
+    { id: 'chile', name: '칠레', cont: 'sa', x: 302, y: 558, poly: [[288, 506], [320, 506], [324, 606], [296, 608]], adj: ["argentina", "peru"], sea: [], kind: '' },
+    { id: 'argentina', name: '아르헨티나', cont: 'sa', x: 360, y: 566, poly: [[322, 522], [408, 536], [384, 608], [326, 608]], adj: ["brz_s", "chile", "peru"], sea: [], kind: 'farm' },
+    { id: 'uk', name: '영국', cont: 'eu', x: 502, y: 154, poly: [[484, 132], [518, 128], [522, 174], [488, 178]], adj: ["france", "germany", "nordic", "us_ne"], sea: ["france", "nordic", "us_ne"], kind: 'port' },
+    { id: 'nordic', name: '북유럽', cont: 'eu', x: 588, y: 102, poly: [[542, 76], [636, 72], [640, 128], [554, 136]], adj: ["can_e", "germany", "poland", "rus_w", "uk"], sea: ["can_e", "uk"], kind: '' },
+    { id: 'spain', name: '스페인', cont: 'eu', x: 494, y: 248, poly: [[466, 226], [524, 224], [524, 274], [468, 274]], adj: ["france", "italy", "morocco"], sea: ["morocco"], kind: 'port' },
+    { id: 'france', name: '프랑스', cont: 'eu', x: 536, y: 206, poly: [[504, 182], [562, 182], [566, 234], [510, 234]], adj: ["germany", "italy", "spain", "uk", "us_ne"], sea: ["uk", "us_ne"], kind: 'cap' },
+    { id: 'germany', name: '독일', cont: 'eu', x: 588, y: 182, poly: [[562, 150], [614, 148], [618, 214], [566, 214]], adj: ["balkan", "france", "italy", "nordic", "poland", "uk"], sea: [], kind: 'farm' },
+    { id: 'italy', name: '이탈리아', cont: 'eu', x: 566, y: 258, poly: [[536, 236], [596, 238], [598, 284], [540, 282]], adj: ["balkan", "egypt", "france", "germany", "libya", "spain"], sea: ["egypt", "libya"], kind: '' },
+    { id: 'poland', name: '폴란드', cont: 'eu', x: 636, y: 174, poly: [[614, 140], [662, 140], [664, 208], [618, 208]], adj: ["balkan", "germany", "nordic", "rus_w", "ukraine"], sea: [], kind: '' },
+    { id: 'balkan', name: '발칸', cont: 'eu', x: 628, y: 244, poly: [[598, 214], [662, 216], [664, 276], [600, 276]], adj: ["germany", "italy", "poland", "turkey", "ukraine"], sea: [], kind: 'fort' },
+    { id: 'ukraine', name: '우크라이나', cont: 'eu', x: 686, y: 198, poly: [[664, 158], [716, 162], [714, 234], [664, 230]], adj: ["balkan", "caucas", "kazakh", "poland", "rus_w"], sea: [], kind: 'farm' },
+    { id: 'rus_w', name: '서러시아', cont: 'eu', x: 706, y: 118, poly: [[642, 74], [758, 74], [766, 160], [664, 154]], adj: ["kazakh", "nordic", "poland", "sib_w", "ukraine"], sea: [], kind: 'fort' },
+    { id: 'morocco', name: '모로코', cont: 'af', x: 494, y: 316, poly: [[466, 288], [526, 288], [528, 348], [468, 346]], adj: ["libya", "spain", "w_afr"], sea: ["spain"], kind: '' },
+    { id: 'libya', name: '리비아', cont: 'af', x: 566, y: 326, poly: [[528, 296], [606, 296], [606, 360], [528, 358]], adj: ["congo", "egypt", "italy", "morocco", "w_afr"], sea: ["italy"], kind: '' },
+    { id: 'egypt', name: '이집트', cont: 'af', x: 642, y: 322, poly: [[606, 292], [680, 292], [682, 360], [606, 360]], adj: ["arabia", "congo", "ethiop", "italy", "libya", "turkey"], sea: ["italy"], kind: 'cap' },
+    { id: 'w_afr', name: '서아프리카', cont: 'af', x: 514, y: 396, poly: [[468, 352], [562, 354], [566, 438], [480, 432]], adj: ["brz_n", "congo", "libya", "morocco", "s_afr"], sea: ["brz_n"], kind: 'port' },
+    { id: 'congo', name: '중앙아프리카', cont: 'af', x: 610, y: 426, poly: [[566, 366], [656, 368], [654, 480], [570, 478]], adj: ["egypt", "ethiop", "libya", "s_afr", "w_afr"], sea: [], kind: '' },
+    { id: 'ethiop', name: '동아프리카', cont: 'af', x: 686, y: 424, poly: [[656, 374], [724, 380], [718, 480], [656, 478]], adj: ["arabia", "congo", "egypt", "ind_s", "s_afr"], sea: ["arabia", "ind_s"], kind: '' },
+    { id: 's_afr', name: '남아프리카', cont: 'af', x: 618, y: 538, poly: [[568, 484], [674, 488], [658, 592], [582, 590]], adj: ["congo", "ethiop", "w_afr"], sea: [], kind: 'fort' },
+    { id: 'turkey', name: '튀르키예', cont: 'as', x: 688, y: 266, poly: [[656, 246], [724, 244], [724, 286], [658, 286]], adj: ["arabia", "balkan", "caucas", "egypt", "iran"], sea: [], kind: 'fort' },
+    { id: 'caucas', name: '카프카스', cont: 'as', x: 736, y: 224, poly: [[714, 202], [762, 202], [762, 248], [714, 248]], adj: ["iran", "kazakh", "turkey", "ukraine"], sea: [], kind: '' },
+    { id: 'arabia', name: '아라비아', cont: 'as', x: 730, y: 344, poly: [[688, 300], [766, 300], [774, 386], [692, 388]], adj: ["egypt", "ethiop", "iran", "pak", "turkey"], sea: ["ethiop"], kind: 'port' },
+    { id: 'iran', name: '이란', cont: 'as', x: 776, y: 276, poly: [[736, 246], [812, 246], [814, 310], [740, 308]], adj: ["arabia", "caucas", "kazakh", "pak", "turkey"], sea: [], kind: '' },
+    { id: 'kazakh', name: '중앙아시아', cont: 'as', x: 804, y: 198, poly: [[752, 162], [856, 162], [856, 236], [754, 236]], adj: ["caucas", "china_w", "iran", "mongol", "rus_w", "sib_w", "ukraine"], sea: [], kind: '' },
+    { id: 'sib_w', name: '서시베리아', cont: 'as', x: 842, y: 114, poly: [[766, 70], [916, 70], [918, 158], [766, 158]], adj: ["kazakh", "mongol", "rus_w", "sib_e"], sea: [], kind: '' },
+    { id: 'sib_e', name: '동시베리아', cont: 'as', x: 1002, y: 114, poly: [[918, 72], [1094, 82], [1104, 158], [920, 158]], adj: ["alaska", "manchu", "mongol", "sib_w"], sea: ["alaska"], kind: '' },
+    { id: 'pak', name: '파키스탄', cont: 'as', x: 816, y: 326, poly: [[786, 298], [842, 298], [842, 356], [788, 356]], adj: ["arabia", "china_w", "ind_n", "iran"], sea: [], kind: '' },
+    { id: 'ind_n', name: '인도 북부', cont: 'as', x: 862, y: 326, poly: [[838, 292], [900, 294], [900, 362], [838, 360]], adj: ["china_s", "china_w", "ind_s", "pak", "se_n"], sea: [], kind: 'farm' },
+    { id: 'ind_s', name: '인도 남부', cont: 'as', x: 846, y: 404, poly: [[814, 362], [884, 362], [874, 442], [822, 442]], adj: ["ethiop", "ind_n", "indon", "se_n"], sea: ["ethiop", "indon"], kind: 'port' },
+    { id: 'mongol', name: '몽골', cont: 'as', x: 930, y: 184, poly: [[862, 160], [994, 162], [996, 208], [862, 208]], adj: ["china_n", "china_w", "kazakh", "manchu", "sib_e", "sib_w"], sea: [], kind: 'fort' },
+    { id: 'china_w', name: '중국 서부', cont: 'as', x: 874, y: 248, poly: [[824, 214], [916, 214], [918, 288], [824, 288]], adj: ["china_n", "china_s", "ind_n", "kazakh", "mongol", "pak"], sea: [], kind: 'fort' },
+    { id: 'manchu', name: '만주', cont: 'as', x: 1020, y: 192, poly: [[994, 162], [1056, 166], [1054, 218], [994, 218]], adj: ["china_n", "mongol", "nkorea", "sib_e"], sea: [], kind: '' },
+    { id: 'china_n', name: '화북(중국)', cont: 'as', x: 954, y: 242, poly: [[918, 214], [992, 216], [994, 274], [918, 274]], adj: ["china_s", "china_w", "manchu", "mongol", "skorea"], sea: ["skorea"], kind: 'farm' },
+    { id: 'china_s', name: '화남(중국)', cont: 'as', x: 944, y: 304, poly: [[904, 274], [988, 276], [990, 334], [906, 334]], adj: ["china_n", "china_w", "ind_n", "se_n", "taiwan"], sea: ["taiwan"], kind: 'farm' },
+    { id: 'nkorea', name: '북한', cont: 'as', x: 1030, y: 232, poly: [[1010, 214], [1048, 214], [1048, 250], [1010, 250]], adj: ["hokk", "manchu", "skorea"], sea: ["hokk"], kind: 'fort' },
+    { id: 'skorea', name: '한국(남한)', cont: 'as', x: 1030, y: 272, poly: [[1010, 250], [1052, 250], [1052, 294], [1010, 294]], adj: ["china_n", "honshu", "kyushu", "nkorea", "taiwan"], sea: ["china_n", "honshu", "kyushu", "taiwan"], kind: 'cap' },
+    { id: 'taiwan', name: '대만', cont: 'as', x: 1018, y: 336, poly: [[1002, 316], [1036, 316], [1036, 356], [1002, 356]], adj: ["china_s", "philip", "se_n", "skorea"], sea: ["china_s", "philip", "se_n", "skorea"], kind: 'port' },
+    { id: 'hokk', name: '홋카이도', cont: 'as', x: 1110, y: 206, poly: [[1088, 184], [1132, 184], [1132, 226], [1088, 226]], adj: ["honshu", "nkorea"], sea: ["nkorea"], kind: '' },
+    { id: 'honshu', name: '혼슈(일본)', cont: 'as', x: 1106, y: 258, poly: [[1084, 228], [1128, 228], [1128, 286], [1084, 286]], adj: ["hokk", "kyushu", "philip", "skorea"], sea: ["philip", "skorea"], kind: 'port' },
+    { id: 'kyushu', name: '규슈', cont: 'as', x: 1086, y: 304, poly: [[1070, 286], [1108, 286], [1108, 322], [1070, 322]], adj: ["honshu", "philip", "skorea"], sea: ["philip", "skorea"], kind: '' },
+    { id: 'se_n', name: '인도차이나', cont: 'as', x: 944, y: 372, poly: [[904, 336], [986, 336], [988, 408], [906, 408]], adj: ["china_s", "ind_n", "ind_s", "malay", "taiwan"], sea: ["taiwan"], kind: 'farm' },
+    { id: 'malay', name: '말레이', cont: 'as', x: 962, y: 428, poly: [[936, 410], [988, 410], [988, 448], [936, 448]], adj: ["indon", "philip", "se_n"], sea: ["indon", "philip"], kind: 'port' },
+    { id: 'philip', name: '필리핀', cont: 'as', x: 1046, y: 392, poly: [[1026, 362], [1068, 362], [1068, 424], [1026, 424]], adj: ["honshu", "indon", "kyushu", "malay", "taiwan"], sea: ["honshu", "indon", "kyushu", "malay", "taiwan"], kind: 'port' },
+    { id: 'indon', name: '인도네시아', cont: 'oc', x: 1018, y: 466, poly: [[938, 448], [1082, 448], [1082, 486], [938, 486]], adj: ["aus_e", "aus_w", "ind_s", "malay", "papua", "philip"], sea: ["aus_e", "aus_w", "ind_s", "malay", "philip"], kind: 'port' },
+    { id: 'papua', name: '파푸아', cont: 'oc', x: 1118, y: 468, poly: [[1088, 448], [1152, 452], [1150, 488], [1088, 486]], adj: ["aus_e", "indon"], sea: ["aus_e"], kind: '' },
+    { id: 'aus_w', name: '호주 서부', cont: 'oc', x: 998, y: 540, poly: [[942, 498], [1036, 498], [1034, 586], [952, 586]], adj: ["aus_e", "indon"], sea: ["indon"], kind: 'fort' },
+    { id: 'aus_e', name: '호주 동부', cont: 'oc', x: 1076, y: 542, poly: [[1036, 498], [1116, 498], [1112, 588], [1034, 586]], adj: ["aus_w", "indon", "nz", "papua"], sea: ["indon", "nz", "papua"], kind: 'cap' },
+    { id: 'nz', name: '뉴질랜드', cont: 'oc', x: 1152, y: 574, poly: [[1132, 542], [1172, 548], [1168, 606], [1130, 602]], adj: ["aus_e"], sea: ["aus_e"], kind: 'port' }
   ];
 
   // 대륙별 배경 섬 장식 (pixel 느낌)
@@ -714,7 +749,7 @@ canvas#world:active { cursor: grabbing; }
   let autoPlay = false;
   let running = false;
   let battleWins = 0;
-  let startPick = 'korea';
+  let startPick = 'skorea';
   let aiTimer = 0;
   let autoTimer = 0;
   let tickAccum = 0;
@@ -890,15 +925,17 @@ canvas#world:active { cursor: grabbing; }
     aiTimer = 0; autoTimer = 0; tickAccum = 0;
 
     // 플레이어 거점 설정 (2개 연결)
+    activeTrait = NATION_TRAITS[pickId] || NATION_TRAITS.skorea;
+    FACTIONS.player.name = activeTrait.name;
     const startPairs = {
-      korea: ['korea', 'japan'],
-      west_eu: ['west_eu', 'uk'],
-      us_east: ['us_east', 'canada'],
-      brazil: ['brazil', 'argentina'],
-      egypt: ['egypt', 'med'],
-      australia: ['australia', 'indonesia']
+      skorea: ['skorea', 'kyushu', 'nkorea'],
+      france: ['france', 'uk', 'germany'],
+      us_ne:  ['us_ne', 'us_mw', 'can_e'],
+      brz_s:  ['brz_s', 'brz_n', 'argentina'],
+      egypt:  ['egypt', 'libya', 'arabia'],
+      aus_e:  ['aus_e', 'aus_w', 'nz']
     };
-    const pPair = startPairs[pickId] || ['korea', 'japan'];
+    const pPair = startPairs[pickId] || startPairs.skorea;
     pPair.forEach(id => {
       const r = regionMap[id];
       if (r) { r.owner = 'player'; r.troops = 26; r.farm = 1; r.fort = 1; r.bar = 1; }
@@ -906,11 +943,11 @@ canvas#world:active { cursor: grabbing; }
 
     // AI 거점 5곳 배치 (플레이어와 겹치지 않도록)
     const aiSeeds = {
-      red: ['china', 'siberia', 'india'],
-      orange: ['us_west', 'mexico', 'alaska'],
-      green: ['east_eu', 'nordic', 'russia'],
-      purple: ['w_africa', 'e_africa', 's_africa'],
-      gold: ['colombia', 'peru', 'se_asia']
+      red: ['china_n', 'china_s', 'mongol', 'ind_n'],
+      orange: ['us_nw', 'us_sw', 'mexico', 'can_w'],
+      green: ['poland', 'ukraine', 'nordic', 'rus_w'],
+      purple: ['w_afr', 'congo', 'ethiop', 's_afr'],
+      gold: ['colombia', 'venez', 'peru', 'se_n']
     };
     AI_KEYS.forEach(fk => {
       const cands = aiSeeds[fk].filter(id => regionMap[id] && regionMap[id].owner === 'neutral');
@@ -930,7 +967,7 @@ canvas#world:active { cursor: grabbing; }
     if (sr) selectedId = sr.id;
     updateHUD();
     updateBottomPanel();
-    showToast(`${SEASONS[0].tip}`);
+    showToast(`${activeTrait.name} · ${activeTrait.badge}`);
     beep(523, 0.08); setTimeout(() => beep(659, 0.1), 80);
   }
 
@@ -949,8 +986,12 @@ canvas#world:active { cursor: grabbing; }
 
     a.troops -= count;
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
-    const spd = a.sea && a.sea.includes(b.id) ? 62 : 76; // 해협 이동은 약간 느림
-    const atkPow = 1 + (a.bar - 1) * 0.14;
+    const isSea = a.sea && a.sea.includes(b.id);
+    const hasPort = a.kind === 'port' || b.kind === 'port';
+    const pTrait = a.owner === 'player' ? activeTrait : null;
+    const spdBase = isSea ? (hasPort ? 70 : 62) : 78;
+    const spd = spdBase * (pTrait ? (isSea ? pTrait.seaSpd : pTrait.landSpd) : 1.0);
+    const atkPow = (1 + (a.bar - 1) * 0.14) * (pTrait ? pTrait.atk : 1.0);
     marches.push({
       id: Math.random(),
       owner: a.owner,
@@ -985,7 +1026,7 @@ canvas#world:active { cursor: grabbing; }
     const base = kind === 'fort' ? 30 : kind === 'farm' ? 35 : 40;
     const lv = r[kind];
     if (lv >= 5) return;
-    const cost = Math.round(base * Math.pow(1.55, lv - 1));
+    const cost = Math.round(base * Math.pow(1.55, lv - 1) * activeTrait.upgCost);
     if (playerGold < cost) { showToast('골드가 부족합니다!'); beep(190, 0.08, 'sawtooth', 0.04); return; }
     playerGold -= cost;
     r[kind] = lv + 1;
@@ -1092,13 +1133,21 @@ canvas#world:active { cursor: grabbing; }
           if (r.troops < 18) r.troops = Math.min(18, r.troops + 0.12);
           return;
         }
-        const cap = 55 + (r.fort - 1) * 30 + (r.farm - 1) * 18;
-        const rate = (0.72 + (r.farm - 1) * 0.42) * season.grow;
+        const cap = 55 + (r.fort - 1) * 30 + (r.farm - 1) * 18 + (r.kind === 'cap' ? 20 : 0);
+        let sGrow = season.grow;
+        if (r.owner === 'player') {
+          if (season.snow && activeTrait.winterPen < 1) sGrow = 1 - (1 - season.grow) * activeTrait.winterPen;
+          if (season.name === '봄' || season.name === '여름') sGrow *= activeTrait.springSummerGrow;
+          sGrow *= activeTrait.grow;
+        }
+        const kindGrow = r.kind === 'farm' ? 1.22 : r.kind === 'cap' ? 1.15 : 1.0;
+        const rate = (0.70 + (r.farm - 1) * 0.42) * sGrow * kindGrow;
         if (r.troops < cap) r.troops = Math.min(cap, r.troops + rate);
-        if (r.owner === 'player') pRegions++;
+        if (r.owner === 'player') pRegions += (r.kind === 'cap' ? 1.5 : 1.0);
         else factionGold[r.owner] = (factionGold[r.owner] || 0) + (1.2 + (r.farm - 1) * 0.5) * season.gold;
       });
-      playerGold += Math.round((pRegions * 1.4 + pBonus * 0.85) * season.gold);
+      const pSeasonGold = season.gold + (season.name === '가을' ? activeTrait.autumnGold : 0);
+      playerGold += Math.round((pRegions * 1.35 + pBonus * 0.85) * pSeasonGold * activeTrait.gold);
       updateHUD();
       if (selectedId) updateBottomPanel();
     }
@@ -1167,7 +1216,10 @@ canvas#world:active { cursor: grabbing; }
             target.troops += m.count;
             addSpark(target.x, target.y, FACTIONS[m.owner].unit, 4);
           } else {
-            const defMult = (1 + (target.fort - 1) * 0.18) * season.def;
+            const kindDef = target.kind === 'fort' ? 1.15 : 1.0;
+            const pDefBonus = target.owner === 'player' ? activeTrait.def : 1.0;
+            const pNeutMod = (m.owner === 'player' && target.owner === 'neutral') ? activeTrait.neutLoss : 1.0;
+            const defMult = (1 + (target.fort - 1) * 0.18) * season.def * kindDef * pDefBonus * pNeutMod;
             const atkVal = m.count * m.atkPow;
             const defVal = target.troops * defMult;
             target.hitFlash = 1;
@@ -1178,6 +1230,10 @@ canvas#world:active { cursor: grabbing; }
               target.troops = Math.max(1, Math.round((atkVal - defVal) / m.atkPow));
               target.captureFlash = 1;
               if (m.owner === 'player') {
+                if (activeTrait.loot > 0) {
+                  playerGold += activeTrait.loot;
+                  addFloat(target.x, target.y - 28, '+' + activeTrait.loot + 'G 약탈', '#fbbf24');
+                }
                 battleWins++;
                 playerGold += prev === 'neutral' ? 12 : 24;
                 addFloat(target.x, target.y - 24, `+${prev === 'neutral' ? 12 : 24}G 점령!`, '#fde047');
@@ -1227,7 +1283,7 @@ canvas#world:active { cursor: grabbing; }
         localStorage.removeItem(SAVE_GAME_KEY);
       } catch (_) {}
       document.getElementById('end-title').textContent = '👑 세계 통일 완료!';
-      document.getElementById('end-desc').textContent = '전세계 29개 영토가 당신의 깃발 아래 하나로 모였습니다!';
+      document.getElementById('end-desc').textContent = '전세계 63개 영토가 당신의 깃발 아래 하나로 모였습니다!';
       document.getElementById('res-years').textContent = formatTime(gameTime);
       document.getElementById('res-battles').textContent = `${battleWins}회`;
       document.getElementById('res-wins').textContent = `${wins}승`;
@@ -1395,7 +1451,7 @@ canvas#world:active { cursor: grabbing; }
       ctx.font = 'bold 12px "Galmuri11", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const nw = Math.max(26, ctx.measureText(numStr).width + 10);
+      const nw = Math.max(22, ctx.measureText(numStr).width + 8);
       ctx.fillStyle = f.color;
       drawRoundRect(cx - nw / 2, cy + 4, nw, 17, 6);
       ctx.fill();
@@ -1409,9 +1465,11 @@ canvas#world:active { cursor: grabbing; }
       ctx.font = 'bold 10px "Pretendard", sans-serif';
       ctx.strokeStyle = 'rgba(15,23,42,0.85)';
       ctx.lineWidth = 3;
-      ctx.strokeText(r.name, cx, cy + 29);
+      const lbl = (r.kind && REGION_KIND_ICON[r.kind] ? REGION_KIND_ICON[r.kind] : '') + r.name;
+      ctx.font = 'bold 9px "Pretendard", sans-serif';
+      ctx.strokeText(lbl, cx, cy + 27);
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText(r.name, cx, cy + 29);
+      ctx.fillText(lbl, cx, cy + 27);
     });
 
     // 진군하는 병사 떼 (9만 에이커 느낌의 바글바글 도트 부대!)
@@ -1503,16 +1561,17 @@ canvas#world:active { cursor: grabbing; }
     empty.style.display = 'none'; sel.style.display = 'block';
     document.getElementById('sel-chip').style.background = f.color;
     document.getElementById('sel-name').textContent = `${r.name} · ${CONTINENTS[r.cont].name}`;
-    document.getElementById('sel-info').textContent = `${f.name} · 병력 ${Math.floor(r.troops)}`;
+    const kLabel = r.kind === 'cap' ? ' · ★수도' : r.kind === 'farm' ? ' · 🌾곡창' : r.kind === 'fort' ? ' · 🛡요새' : r.kind === 'port' ? ' · ⚓항구' : '';
+    document.getElementById('sel-info').textContent = `${f.name} · 병력 ${Math.floor(r.troops)}${kLabel}${isMine ? ' · ' + activeTrait.badge : ''}`;
 
     const isMine = r.owner === 'player';
     document.getElementById('ratio-row').style.display = isMine ? 'grid' : 'none';
     document.getElementById('upg-row').style.display = isMine ? 'grid' : 'none';
 
     if (isMine) {
-      const cf = Math.round(30 * Math.pow(1.55, r.fort - 1));
-      const cm = Math.round(35 * Math.pow(1.55, r.farm - 1));
-      const cb = Math.round(40 * Math.pow(1.55, r.bar - 1));
+      const cf = Math.round(30 * Math.pow(1.55, r.fort - 1) * activeTrait.upgCost);
+      const cm = Math.round(35 * Math.pow(1.55, r.farm - 1) * activeTrait.upgCost);
+      const cb = Math.round(40 * Math.pow(1.55, r.bar - 1) * activeTrait.upgCost);
       document.getElementById('lv-fort').textContent = `Lv.${r.fort}`;
       document.getElementById('lv-farm').textContent = `Lv.${r.farm}`;
       document.getElementById('lv-bar').textContent = `Lv.${r.bar}`;
@@ -1657,21 +1716,16 @@ canvas#world:active { cursor: grabbing; }
   requestAnimationFrame(loop);
 
   // =========================================================================
-  // 🌐 웹 배포 전용 보상형 광고 설정 (이 부분만 바꾸면 실제 광고 연결!)
+  // 🌐 웹 배포 전용 보상형 광고 설정
   // =========================================================================
   const AD_CONFIG = {
     provider: 'demo',      // 'demo' | 'adsense' | 'crazygames'
     adsenseClient: '',     // 예: 'ca-pub-1234567890123456'
-    adsenseChannel: '',    // 선택: H5 Games 광고 채널
-    testMode: true         // 실제 배포·승인 완료 후 false 로 변경
+    adsenseChannel: '',
+    testMode: true
   };
-  let adCooldownGold = 0;
-  let adCooldownTroop = 0;
-  let reviveUsedThisRun = false;
-  let adPlaying = false;
-  let adCancelFn = null;
+  let adCooldownGold = 0, adCooldownTroop = 0, reviveUsedThisRun = false, adPlaying = false, adCancelFn = null;
 
-  // AdSense H5 Games 스크립트 동적 로드
   if (AD_CONFIG.provider === 'adsense' && AD_CONFIG.adsenseClient) {
     const s = document.createElement('script');
     s.async = true;
@@ -1692,66 +1746,43 @@ canvas#world:active { cursor: grabbing; }
     const done = (ok) => {
       adPlaying = false;
       paused = prevPaused;
-      if (ok) {
-        try { onReward(); } catch (_) {}
-        beep(740, 0.08, 'triangle', 0.05);
-      }
+      if (ok) { try { onReward(); } catch (_) {} beep(740, 0.08, 'triangle', 0.05); }
       refreshAdButtons();
     };
-
     if (AD_CONFIG.provider === 'adsense' && typeof window.adBreak === 'function') {
       try {
         window.adBreak({
-          type: 'reward',
-          name: label,
+          type: 'reward', name: label,
           beforeReward: (showAdFn) => { showAdFn(); },
           adDismissed: () => done(false),
           adViewed: () => done(true),
-          adBreakDone: (info) => {
-            if (info && info.breakStatus !== 'viewed' && adPlaying) done(false);
-          }
+          adBreakDone: (info) => { if (info && info.breakStatus !== 'viewed' && adPlaying) done(false); }
         });
         return;
       } catch (_) {}
     }
-
     if (AD_CONFIG.provider === 'crazygames' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
       try {
-        window.CrazyGames.SDK.ad.requestAd('rewarded', {
-          adFinished: () => done(true),
-          adError: () => done(false)
-        });
+        window.CrazyGames.SDK.ad.requestAd('rewarded', { adFinished: () => done(true), adError: () => done(false) });
         return;
       } catch (_) {}
     }
-
-    // Demo 미리보기 광고 모달 (3초)
     const ov = document.getElementById('ad-overlay');
     const prog = document.getElementById('ad-progress');
     const tmr = document.getElementById('ad-timer');
-    const title = document.getElementById('ad-modal-title');
-    title.textContent = label + ' · 광고 시청 중';
+    document.getElementById('ad-modal-title').textContent = label + ' · 광고 시청 중';
     prog.style.width = '0%';
     ov.classList.remove('hidden');
     let elapsed = 0;
     const total = 3000;
     const iv = setInterval(() => {
       elapsed += 100;
-      const pct = Math.min(100, (elapsed / total) * 100);
-      prog.style.width = pct + '%';
+      prog.style.width = Math.min(100, (elapsed / total) * 100) + '%';
       const left = Math.max(0, Math.ceil((total - elapsed) / 1000));
       tmr.textContent = left > 0 ? left + '초 후 보상이 지급됩니다' : '보상 지급 완료!';
-      if (elapsed >= total) {
-        clearInterval(iv);
-        ov.classList.add('hidden');
-        done(true);
-      }
+      if (elapsed >= total) { clearInterval(iv); ov.classList.add('hidden'); done(true); }
     }, 100);
-    adCancelFn = () => {
-      clearInterval(iv);
-      ov.classList.add('hidden');
-      done(false);
-    };
+    adCancelFn = () => { clearInterval(iv); ov.classList.add('hidden'); done(false); };
   }
 
   function refreshAdButtons() {
@@ -1766,9 +1797,7 @@ canvas#world:active { cursor: grabbing; }
       const mine = r && r.owner === 'player';
       bt.style.display = mine ? 'block' : 'none';
       bt.disabled = adCooldownTroop > 0 || !running;
-      bt.textContent = adCooldownTroop > 0
-        ? '📺 전선 보충 대기 (' + Math.ceil(adCooldownTroop) + 's)'
-        : '📺 광고 보고 선택 영토 +15명 보충';
+      bt.textContent = adCooldownTroop > 0 ? '📺 전선 보충 대기 (' + Math.ceil(adCooldownTroop) + 's)' : '📺 광고 보고 선택 영토 +15명 보충';
     }
     const br = document.getElementById('btn-ad-revive');
     if (br) {
@@ -1778,65 +1807,34 @@ canvas#world:active { cursor: grabbing; }
   }
 
   document.getElementById('ad-cancel').onclick = () => { if (adCancelFn) adCancelFn(); };
-
   const btnAdGold = document.getElementById('btn-ad-gold');
   if (btnAdGold) btnAdGold.onclick = () => {
     if (adCooldownGold > 0 || !running) return;
-    showRewardedAd('비상 군자금 +100G', () => {
-      playerGold += 100;
-      adCooldownGold = 60;
-      showToast('💰 보상형 광고 보상: 군자금 +100G 지급!');
-      updateHUD();
-    });
+    showRewardedAd('비상 군자금 +100G', () => { playerGold += 100; adCooldownGold = 60; showToast('💰 보상형 광고 보상: 군자금 +100G 지급!'); updateHUD(); });
   };
-
   const btnAdTroop = document.getElementById('btn-ad-troop');
   if (btnAdTroop) btnAdTroop.onclick = () => {
     const r = selectedId ? regionMap[selectedId] : null;
     if (!r || r.owner !== 'player' || adCooldownTroop > 0 || !running) return;
-    showRewardedAd('전선 보충 +15명', () => {
-      r.troops += 15;
-      adCooldownTroop = 60;
-      showToast('⚔️ ' + r.name + ' 병력 +15명 보충 완료!');
-      updateBottomPanel();
-      updateHUD();
-    });
+    showRewardedAd('전선 보충 +15명', () => { r.troops += 15; adCooldownTroop = 60; showToast('⚔️ ' + r.name + ' 병력 +15명 보충 완료!'); updateBottomPanel(); updateHUD(); });
   };
-
   const btnAdRevive = document.getElementById('btn-ad-revive');
   if (btnAdRevive) btnAdRevive.onclick = () => {
     if (reviveUsedThisRun) return;
     showRewardedAd('제국 부활', () => {
       reviveUsedThisRun = true;
       const target = regions.find(r => r.id === startPick) || regions[0];
-      if (target) {
-        target.owner = 'player';
-        target.troops = Math.max(35, target.troops);
-        selectedId = target.id;
-      }
-      playerGold += 120;
-      running = true;
-      paused = false;
+      if (target) { target.owner = 'player'; target.troops = Math.max(35, target.troops); selectedId = target.id; }
+      playerGold += 120; running = true; paused = false;
       document.getElementById('end-overlay').classList.add('hidden');
       showToast('🔥 부활 성공! ' + (target ? target.name : '') + ' 탈환 +120G');
-      updateHUD();
-      updateBottomPanel();
+      updateHUD(); updateBottomPanel();
     });
   };
-
   const _origStartNew = document.getElementById('btn-start').onclick;
-  document.getElementById('btn-start').onclick = () => {
-    reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0;
-    if (_origStartNew) _origStartNew();
-    refreshAdButtons();
-  };
+  document.getElementById('btn-start').onclick = () => { reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0; if (_origStartNew) _origStartNew(); refreshAdButtons(); };
   const _origRestart = document.getElementById('btn-restart').onclick;
-  document.getElementById('btn-restart').onclick = () => {
-    reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0;
-    if (_origRestart) _origRestart();
-    refreshAdButtons();
-  };
-
+  document.getElementById('btn-restart').onclick = () => { reviveUsedThisRun = false; adCooldownGold = 0; adCooldownTroop = 0; if (_origRestart) _origRestart(); refreshAdButtons(); };
   setInterval(() => {
     if (adCooldownGold > 0) adCooldownGold = Math.max(0, adCooldownGold - 1);
     if (adCooldownTroop > 0) adCooldownTroop = Math.max(0, adCooldownTroop - 1);
