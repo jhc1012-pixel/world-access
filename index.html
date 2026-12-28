@@ -452,6 +452,7 @@ canvas#world:active { cursor: grabbing; }
 }
 
 </style>
+<meta name="google-adsense-account" content="ca-pub-9659648134896616">
 </head>
 <body>
 <div id="game-wrap">
@@ -545,9 +546,9 @@ canvas#world:active { cursor: grabbing; }
         <button class="pick-btn active" data-start="skorea"><span class="pn">🇰🇷 대한민국 제국</span><span class="ps">방어+20% · 업글 -15%</span></button>
         <button class="pick-btn" data-start="france"><span class="pn">🇪🇺 유럽 연합</span><span class="ps">세금+25% · 가을+15%</span></button>
         <button class="pick-btn" data-start="us_ne"><span class="pn">🇺🇸 북미 연방</span><span class="ps">보충+20% · 진군속도+20%</span></button>
-        <button class="pick-btn" data-start="brz_s"><span class="pn">🇧🇷 남미 동맹</span><span class="ps">봄·여름성장+25% · 약탈+15G</span></button>
-        <button class="pick-btn" data-start="egypt"><span class="pn">🇪🇬 나일 술탄국</span><span class="ps">공격+18% · 겨울약화 절반</span></button>
-        <button class="pick-btn" data-start="aus_e"><span class="pn">🇦🇺 오세아니아 연방</span><span class="ps">해협속도+35% · 중립손실-20%</span></button>
+        <button class="pick-btn" data-start="brz_s"><span class="pn">🇧🇷 남미 동맹</span><span class="ps">봄·여름성장+32% · 약탈+22G</span></button>
+        <button class="pick-btn" data-start="egypt"><span class="pn">🇪🇬 나일 술탄국</span><span class="ps">공격+10% · 겨울약화 절반</span></button>
+        <button class="pick-btn" data-start="aus_e"><span class="pn">🇦🇺 오세아니아 연방</span><span class="ps">해협속도+50% · 중립손실-28%</span></button>
       </div>
       <button class="btn-primary" id="btn-start">세계 정복 시작</button>
       <button class="btn-secondary" id="btn-resume" style="display:none;">이전 게임 이어하기</button>
@@ -575,7 +576,7 @@ canvas#world:active { cursor: grabbing; }
   <div class="ad-card">
     <span class="ad-badge" id="ad-provider-badge">REWARDED AD · DEMO</span>
     <div class="ad-title" id="ad-modal-title">보상형 광고 재생 중</div>
-    <p class="ad-desc" id="ad-modal-desc">실제 배포 시 AD_CONFIG에 구글 애드센스(H5 Games Ads) 또는 CrazyGames SDK ID를 넣으면 실제 광고가 노출됩니다.</p>
+    <p class="ad-desc" id="ad-modal-desc">애드센스 및 H5 Games Ads 승인 완료 후 AD_CONFIG.provider를 'adsense'로 전환하면 실제 광고가 노출됩니다.</p>
     <div class="ad-bar"><div id="ad-progress"></div></div>
     <div class="ad-timer" id="ad-timer">3초 후 보상이 지급됩니다</div>
     <button class="ad-close" id="ad-cancel">닫기 (보상 취소)</button>
@@ -631,9 +632,9 @@ canvas#world:active { cursor: grabbing; }
     skorea: { name: '대한민국 제국', badge: '방어+20% · 업글 -15%', def: 1.20, atk: 1.0, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 0.85, winterPen: 1.0, seaSpd: 1.0, landSpd: 1.0, loot: 0, neutLoss: 1.0 },
     france: { name: '유럽 연합', badge: '세금+25% · 가을+15%', def: 1.0, atk: 1.0, grow: 1.0, gold: 1.25, autumnGold: 0.15, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.0, landSpd: 1.0, loot: 0, neutLoss: 1.0 },
     us_ne:  { name: '북미 연방', badge: '보충+20% · 진군속도+20%', def: 1.0, atk: 1.0, grow: 1.20, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.15, landSpd: 1.20, loot: 0, neutLoss: 1.0 },
-    brz_s:  { name: '남미 동맹', badge: '봄·여름성장+25% · 약탈+15G', def: 1.0, atk: 1.0, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.25, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.0, landSpd: 1.0, loot: 15, neutLoss: 1.0 },
-    egypt:  { name: '나일 술탄국', badge: '공격+18% · 겨울약화 절반', def: 1.0, atk: 1.18, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 0.5, seaSpd: 1.0, landSpd: 1.0, loot: 0, neutLoss: 1.0 },
-    aus_e:  { name: '오세아니아 연방', badge: '해협속도+35% · 중립손실-20%', def: 1.0, atk: 1.0, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.35, landSpd: 1.0, loot: 0, neutLoss: 0.80 }
+    brz_s:  { name: '남미 동맹', badge: '봄·여름성장+32% · 약탈+22G', def: 1.0, atk: 1.04, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.32, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.0, landSpd: 1.0, loot: 22, neutLoss: 1.0 },
+    egypt:  { name: '나일 술탄국', badge: '공격+10% · 겨울약화 절반', def: 1.0, atk: 1.10, grow: 1.0, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 0.5, seaSpd: 1.0, landSpd: 1.0, loot: 0, neutLoss: 1.0 },
+    aus_e:  { name: '오세아니아 연방', badge: '해협속도+50% · 중립손실-28%', def: 1.0, atk: 1.0, grow: 1.08, gold: 1.0, autumnGold: 0, springSummerGrow: 1.0, upgCost: 1.0, winterPen: 1.0, seaSpd: 1.50, landSpd: 1.0, loot: 0, neutLoss: 0.72 }
   };
   let activeTrait = NATION_TRAITS.skorea;
   const REGION_KIND_ICON = { cap: '★', farm: '🌾', fort: '🛡', port: '⚓' };
@@ -665,7 +666,7 @@ canvas#world:active { cursor: grabbing; }
     { id: 'venez', name: '베네수엘라', cont: 'sa', x: 358, y: 386, poly: [[324, 358], [396, 366], [388, 414], [332, 418]], adj: ["brz_n", "carib", "colombia"], sea: ["carib"], kind: '' },
     { id: 'peru', name: '페루', cont: 'sa', x: 292, y: 464, poly: [[268, 422], [326, 422], [328, 504], [274, 498]], adj: ["argentina", "brz_n", "brz_s", "chile", "colombia"], sea: [], kind: 'fort' },
     { id: 'brz_n', name: '브라질 북부', cont: 'sa', x: 382, y: 434, poly: [[332, 418], [436, 408], [448, 464], [332, 470]], adj: ["brz_s", "colombia", "peru", "venez", "w_afr"], sea: ["w_afr"], kind: 'farm' },
-    { id: 'brz_s', name: '브라질 남부', cont: 'sa', x: 402, y: 500, poly: [[332, 470], [448, 464], [432, 538], [352, 532]], adj: ["argentina", "brz_n", "peru"], sea: [], kind: 'cap' },
+    { id: 'brz_s', name: '브라질 남부', cont: 'sa', x: 402, y: 500, poly: [[332, 470], [448, 464], [432, 538], [352, 532]], adj: ["argentina", "brz_n", "peru", "s_afr"], sea: ["s_afr"], kind: 'cap' },
     { id: 'chile', name: '칠레', cont: 'sa', x: 302, y: 558, poly: [[288, 506], [320, 506], [324, 606], [296, 608]], adj: ["argentina", "peru"], sea: [], kind: '' },
     { id: 'argentina', name: '아르헨티나', cont: 'sa', x: 360, y: 566, poly: [[322, 522], [408, 536], [384, 608], [326, 608]], adj: ["brz_s", "chile", "peru"], sea: [], kind: 'farm' },
     { id: 'uk', name: '영국', cont: 'eu', x: 502, y: 154, poly: [[484, 132], [518, 128], [522, 174], [488, 178]], adj: ["france", "germany", "nordic", "us_ne"], sea: ["france", "nordic", "us_ne"], kind: 'port' },
@@ -684,7 +685,7 @@ canvas#world:active { cursor: grabbing; }
     { id: 'w_afr', name: '서아프리카', cont: 'af', x: 514, y: 396, poly: [[468, 352], [562, 354], [566, 438], [480, 432]], adj: ["brz_n", "congo", "libya", "morocco", "s_afr"], sea: ["brz_n"], kind: 'port' },
     { id: 'congo', name: '중앙아프리카', cont: 'af', x: 610, y: 426, poly: [[566, 366], [656, 368], [654, 480], [570, 478]], adj: ["egypt", "ethiop", "libya", "s_afr", "w_afr"], sea: [], kind: '' },
     { id: 'ethiop', name: '동아프리카', cont: 'af', x: 686, y: 424, poly: [[656, 374], [724, 380], [718, 480], [656, 478]], adj: ["arabia", "congo", "egypt", "ind_s", "s_afr"], sea: ["arabia", "ind_s"], kind: '' },
-    { id: 's_afr', name: '남아프리카', cont: 'af', x: 618, y: 538, poly: [[568, 484], [674, 488], [658, 592], [582, 590]], adj: ["congo", "ethiop", "w_afr"], sea: [], kind: 'fort' },
+    { id: 's_afr', name: '남아프리카', cont: 'af', x: 618, y: 538, poly: [[568, 484], [674, 488], [658, 592], [582, 590]], adj: ["aus_w", "brz_s", "congo", "ethiop", "w_afr"], sea: ["aus_w", "brz_s"], kind: 'fort' },
     { id: 'turkey', name: '튀르키예', cont: 'as', x: 688, y: 266, poly: [[656, 246], [724, 244], [724, 286], [658, 286]], adj: ["arabia", "balkan", "caucas", "egypt", "iran"], sea: [], kind: 'fort' },
     { id: 'caucas', name: '카프카스', cont: 'as', x: 736, y: 224, poly: [[714, 202], [762, 202], [762, 248], [714, 248]], adj: ["iran", "kazakh", "turkey", "ukraine"], sea: [], kind: '' },
     { id: 'arabia', name: '아라비아', cont: 'as', x: 730, y: 344, poly: [[688, 300], [766, 300], [774, 386], [692, 388]], adj: ["egypt", "ethiop", "iran", "pak", "turkey"], sea: ["ethiop"], kind: 'port' },
@@ -694,7 +695,7 @@ canvas#world:active { cursor: grabbing; }
     { id: 'sib_e', name: '동시베리아', cont: 'as', x: 1002, y: 114, poly: [[918, 72], [1094, 82], [1104, 158], [920, 158]], adj: ["alaska", "manchu", "mongol", "sib_w"], sea: ["alaska"], kind: '' },
     { id: 'pak', name: '파키스탄', cont: 'as', x: 816, y: 326, poly: [[786, 298], [842, 298], [842, 356], [788, 356]], adj: ["arabia", "china_w", "ind_n", "iran"], sea: [], kind: '' },
     { id: 'ind_n', name: '인도 북부', cont: 'as', x: 862, y: 326, poly: [[838, 292], [900, 294], [900, 362], [838, 360]], adj: ["china_s", "china_w", "ind_s", "pak", "se_n"], sea: [], kind: 'farm' },
-    { id: 'ind_s', name: '인도 남부', cont: 'as', x: 846, y: 404, poly: [[814, 362], [884, 362], [874, 442], [822, 442]], adj: ["ethiop", "ind_n", "indon", "se_n"], sea: ["ethiop", "indon"], kind: 'port' },
+    { id: 'ind_s', name: '인도 남부', cont: 'as', x: 846, y: 404, poly: [[814, 362], [884, 362], [874, 442], [822, 442]], adj: ["aus_w", "ethiop", "ind_n", "indon", "se_n"], sea: ["aus_w", "ethiop", "indon"], kind: 'port' },
     { id: 'mongol', name: '몽골', cont: 'as', x: 930, y: 184, poly: [[862, 160], [994, 162], [996, 208], [862, 208]], adj: ["china_n", "china_w", "kazakh", "manchu", "sib_e", "sib_w"], sea: [], kind: 'fort' },
     { id: 'china_w', name: '중국 서부', cont: 'as', x: 874, y: 248, poly: [[824, 214], [916, 214], [918, 288], [824, 288]], adj: ["china_n", "china_s", "ind_n", "kazakh", "mongol", "pak"], sea: [], kind: 'fort' },
     { id: 'manchu', name: '만주', cont: 'as', x: 1020, y: 192, poly: [[994, 162], [1056, 166], [1054, 218], [994, 218]], adj: ["china_n", "mongol", "nkorea", "sib_e"], sea: [], kind: '' },
@@ -708,11 +709,11 @@ canvas#world:active { cursor: grabbing; }
     { id: 'kyushu', name: '규슈', cont: 'as', x: 1086, y: 304, poly: [[1070, 286], [1108, 286], [1108, 322], [1070, 322]], adj: ["honshu", "philip", "skorea"], sea: ["philip", "skorea"], kind: '' },
     { id: 'se_n', name: '인도차이나', cont: 'as', x: 944, y: 372, poly: [[904, 336], [986, 336], [988, 408], [906, 408]], adj: ["china_s", "ind_n", "ind_s", "malay", "taiwan"], sea: ["taiwan"], kind: 'farm' },
     { id: 'malay', name: '말레이', cont: 'as', x: 962, y: 428, poly: [[936, 410], [988, 410], [988, 448], [936, 448]], adj: ["indon", "philip", "se_n"], sea: ["indon", "philip"], kind: 'port' },
-    { id: 'philip', name: '필리핀', cont: 'as', x: 1046, y: 392, poly: [[1026, 362], [1068, 362], [1068, 424], [1026, 424]], adj: ["honshu", "indon", "kyushu", "malay", "taiwan"], sea: ["honshu", "indon", "kyushu", "malay", "taiwan"], kind: 'port' },
+    { id: 'philip', name: '필리핀', cont: 'as', x: 1046, y: 392, poly: [[1026, 362], [1068, 362], [1068, 424], [1026, 424]], adj: ["aus_e", "honshu", "indon", "kyushu", "malay", "taiwan"], sea: ["aus_e", "honshu", "indon", "kyushu", "malay", "taiwan"], kind: 'port' },
     { id: 'indon', name: '인도네시아', cont: 'oc', x: 1018, y: 466, poly: [[938, 448], [1082, 448], [1082, 486], [938, 486]], adj: ["aus_e", "aus_w", "ind_s", "malay", "papua", "philip"], sea: ["aus_e", "aus_w", "ind_s", "malay", "philip"], kind: 'port' },
     { id: 'papua', name: '파푸아', cont: 'oc', x: 1118, y: 468, poly: [[1088, 448], [1152, 452], [1150, 488], [1088, 486]], adj: ["aus_e", "indon"], sea: ["aus_e"], kind: '' },
-    { id: 'aus_w', name: '호주 서부', cont: 'oc', x: 998, y: 540, poly: [[942, 498], [1036, 498], [1034, 586], [952, 586]], adj: ["aus_e", "indon"], sea: ["indon"], kind: 'fort' },
-    { id: 'aus_e', name: '호주 동부', cont: 'oc', x: 1076, y: 542, poly: [[1036, 498], [1116, 498], [1112, 588], [1034, 586]], adj: ["aus_w", "indon", "nz", "papua"], sea: ["indon", "nz", "papua"], kind: 'cap' },
+    { id: 'aus_w', name: '호주 서부', cont: 'oc', x: 998, y: 540, poly: [[942, 498], [1036, 498], [1034, 586], [952, 586]], adj: ["aus_e", "ind_s", "indon", "s_afr"], sea: ["ind_s", "indon", "s_afr"], kind: 'fort' },
+    { id: 'aus_e', name: '호주 동부', cont: 'oc', x: 1076, y: 542, poly: [[1036, 498], [1116, 498], [1112, 588], [1034, 586]], adj: ["aus_w", "indon", "nz", "papua", "philip"], sea: ["indon", "nz", "papua", "philip"], kind: 'cap' },
     { id: 'nz', name: '뉴질랜드', cont: 'oc', x: 1152, y: 574, poly: [[1132, 542], [1172, 548], [1168, 606], [1130, 602]], adj: ["aus_e"], sea: ["aus_e"], kind: 'port' }
   ];
 
@@ -947,7 +948,7 @@ canvas#world:active { cursor: grabbing; }
       orange: ['us_nw', 'us_sw', 'mexico', 'can_w'],
       green: ['poland', 'ukraine', 'nordic', 'rus_w'],
       purple: ['w_afr', 'congo', 'ethiop', 's_afr'],
-      gold: ['colombia', 'venez', 'peru', 'se_n']
+      gold: ['se_n', 'malay', 'philip', 'ind_s']
     };
     AI_KEYS.forEach(fk => {
       const cands = aiSeeds[fk].filter(id => regionMap[id] && regionMap[id].owner === 'neutral');
@@ -1716,11 +1717,11 @@ canvas#world:active { cursor: grabbing; }
   requestAnimationFrame(loop);
 
   // =========================================================================
-  // 🌐 웹 배포 전용 보상형 광고 설정
+  // 🌐 웹 배포 전용 보상형 광고 설정 (실제 게시자 ID 연결 완료)
   // =========================================================================
   const AD_CONFIG = {
-    provider: 'demo',      // 'demo' | 'adsense' | 'crazygames'
-    adsenseClient: '',     // 예: 'ca-pub-1234567890123456'
+    provider: 'demo',                      // H5 Games Ads 승인 후 'adsense' 로 전환
+    adsenseClient: 'ca-pub-9659648134896616',
     adsenseChannel: '',
     testMode: true
   };
@@ -1773,8 +1774,7 @@ canvas#world:active { cursor: grabbing; }
     document.getElementById('ad-modal-title').textContent = label + ' · 광고 시청 중';
     prog.style.width = '0%';
     ov.classList.remove('hidden');
-    let elapsed = 0;
-    const total = 3000;
+    let elapsed = 0; const total = 3000;
     const iv = setInterval(() => {
       elapsed += 100;
       prog.style.width = Math.min(100, (elapsed / total) * 100) + '%';
@@ -1787,10 +1787,7 @@ canvas#world:active { cursor: grabbing; }
 
   function refreshAdButtons() {
     const bg = document.getElementById('btn-ad-gold');
-    if (bg) {
-      bg.disabled = adCooldownGold > 0 || !running;
-      bg.textContent = adCooldownGold > 0 ? '📺 ' + Math.ceil(adCooldownGold) + 's' : '📺 +100G';
-    }
+    if (bg) { bg.disabled = adCooldownGold > 0 || !running; bg.textContent = adCooldownGold > 0 ? '📺 ' + Math.ceil(adCooldownGold) + 's' : '📺 +100G'; }
     const bt = document.getElementById('btn-ad-troop');
     if (bt) {
       const r = selectedId ? regionMap[selectedId] : null;
@@ -1805,7 +1802,6 @@ canvas#world:active { cursor: grabbing; }
       br.style.display = (!running && pCount === 0 && !reviveUsedThisRun) ? 'block' : 'none';
     }
   }
-
   document.getElementById('ad-cancel').onclick = () => { if (adCancelFn) adCancelFn(); };
   const btnAdGold = document.getElementById('btn-ad-gold');
   if (btnAdGold) btnAdGold.onclick = () => {
